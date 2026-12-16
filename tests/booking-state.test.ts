@@ -41,6 +41,15 @@ describe("booking state machine", () => {
   });
 });
 
+describe("payment failure", () => {
+  it("a failed payment can re-prebook but never book", () => {
+    let b = draft();
+    for (const s of ["availability_checked", "prebooking", "prebooked", "payment_pending", "payment_failed"] as const) b = transition(b, s);
+    expect(canTransition(b.state, "booking_pending")).toBe(false);
+    expect(transition(b, "prebooking").state).toBe("prebooking");
+  });
+});
+
 describe("classifyBookData", () => {
   it("CONFIRMED is confirmed", () => {
     expect(classifyBookData({ bookingId: "x", status: "CONFIRMED" }).kind).toBe("confirmed");

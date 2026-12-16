@@ -1,6 +1,6 @@
 import "server-only";
 import { liteFetch, liteApiConfig } from "./client";
-import type { LiteRatesResponse } from "./booking-types";
+import type { LiteRatesResponse, LiteRoomType } from "./booking-types";
 import type { Occupancy } from "@/domain/booking";
 import type { RoomOffer } from "@/domain/rates";
 
@@ -32,29 +32,31 @@ export async function getHotelRates(q: RatesQuery): Promise<RoomOffer[]> {
   });
   const hotel = res.data?.find((h) => h.hotelId === q.hotelId);
   if (!hotel) return [];
-  const offers: RoomOffer[] = [];
-  for (const rt of hotel.roomTypes) {
-    const total = rt.offerRetailRate ?? rt.rates[0]?.retailRate?.total?.[0];
-    if (!total) continue;
-    const first = rt.rates[0];
-    const cp = first?.cancellationPolicies;
-    offers.push({
-      offerId: rt.offerId,
-      roomName: rt.rates.map((r) => r.name).filter(Boolean).join(" + ") || "Room",
-      boardName: first?.boardName,
-      total: { amount: total.amount, currency: total.currency },
-      refundable: cp?.refundableTag === "RFN",
-      cancellationDeadlines: (cp?.cancelPolicyInfos ?? []).map((c) => ({
-        from: c.cancelTime,
-        penalty: { amount: c.amount, currency: c.currency },
-      })),
-      taxesAndFees: (first?.retailRate?.taxesAndFees ?? []).map((t) => ({
-        included: t.included,
-        description: t.description,
-        amount: { amount: t.amount, currency: t.currency },
-      })),
-      hotelRemarks: cp?.hotelRemarks ?? [],
-    });
-  }
+  const offers = hotel.roomTypes.map(toRoomOffer).filter((o): o is RoomOffer => !!o);
   return offers.sort((a, b) => a.total.amount - b.total.amount);
+}
+
+/** Map one LiteAPI room type (from rates or prebook) to our offer. */
+export function toRoomOffer(rt: LiteRoomType): RoomOffer | undefined {
+  const total = rt.offerRetailRate ?? rt.rates[0]?.retailRate?.total?.[0];
+  if (!total) return undefined;
+  const first = rt.rates[0];
+  const cp = first?.cancellationPolicies;
+  return {
+    offerId: rt.offerId,
+    roomName: rt.rates.map((r) => r.name).filter(Boolean).join(" + ") || "Room",
+    boardName: first?.boardName,
+    total: { amount: total.amount, currency: total.currency },
+    refundable: cp?.refundableTag === "RFN",
+    cancellationDeadlines: (cp?.cancelPolicyInfos ?? []).map((c) => ({
+      from: c.cancelTime,
+      penalty: { amount: c.amount, currency: c.currency },
+    })),
+    taxesAndFees: (first?.retailRate?.taxesAndFees ?? []).map((t) => ({
+      included: t.included,
+      description: t.description,
+      amount: { amount: t.amount, currency: t.currency },
+    })),
+    hotelRemarks: cp?.hotelRemarks ?? [],
+  };
 }

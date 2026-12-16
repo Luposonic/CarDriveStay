@@ -4,9 +4,7 @@ import {
   type Booking, type Guest, type Holder, type Occupancy, type Money,
   transition, isTerminal,
 } from "@/domain/booking";
-import type { RoomOffer } from "@/domain/rates";
 import { describeCancellation } from "@/domain/rates";
-import { getHotelRates } from "@/providers/liteapi/rates";
 import { prebookOffer } from "@/providers/liteapi/prebook";
 import { bookPrebook, classifyBookData, getSupplierBooking } from "@/providers/liteapi/book";
 import { getBooking, putBooking, withBookingLock } from "./booking-store";
@@ -25,15 +23,18 @@ async function load(id: string): Promise<Booking> {
 }
 
 /**
- * Step 1: user picked a rate. We re-check it is still in a live rates response
- * (never trust price or offerId from the browser), then create the draft booking.
+ * Step 1: user picked a rate from a live rates response.
+ * LiteAPI offerIds are tied to the search that produced them (a fresh search returns new ids),
+ * so we don't re-search here. Prebook is the supplier-side validation: it returns the
+ * authoritative price, room and cancellation terms, which replace what the browser showed.
  */
 export async function startBooking(input: {
   hotelId: string; hotelName?: string; checkin: string; checkout: string;
   occupancies: Occupancy[]; offerId: string;
+  shown: { total: Money; roomName?: string; boardName?: string; cancellation?: string };
 }): Promise<Booking> {
   const now = new Date().toISOString();
-  let b: Booking = {
+  const b: Booking = {
     id: randomUUID().replace(/-/g, ""),
     state: "draft",
     supplier: "liteapi",
@@ -43,28 +44,18 @@ export async function startBooking(input: {
     checkout: input.checkout,
     occupancies: input.occupancies,
     offerId: input.offerId,
-    quotedPrice: { amount: 0, currency: "EUR" },
+    roomName: input.shown.roomName,
+    boardName: input.shown.boardName,
+    quotedPrice: input.shown.total,
+    quotedCancellation: input.shown.cancellation,
     clientReference: `ms-${randomUUID()}`,
     history: [],
     createdAt: now,
     updatedAt: now,
   };
-  const offers = await getHotelRates(input);
-  const offer: RoomOffer | undefined = offers.find((o) => o.offerId === input.offerId);
-  if (!offer) {
-    b = { ...transition(b, "failed", "Offer not in live rates"), lastError: { message: "Rate no longer available" } };
-    await putBooking(b);
-    throw new BookingFlowError("That rate is no longer available. Please choose another.", 410);
-  }
-  b = {
-    ...transition(b, "availability_checked", "Offer confirmed in live rates"),
-    roomName: offer.roomName,
-    boardName: offer.boardName,
-    quotedPrice: offer.total,
-    quotedCancellation: describeCancellation(offer),
-  };
-  await putBooking(b);
-  return b;
+  const checked = transition(b, "availability_checked", "Offer selected from live hotels/rates response");
+  await putBooking(checked);
+  return checked;
 }
 
 /**
@@ -81,12 +72,20 @@ export async function prebook(id: string): Promise<{ booking: Booking; secretKey
     await putBooking(b);
     try {
       const p = await prebookOffer(b.offerId);
+      if (p.hotelId !== b.hotelId || (p.checkin && p.checkin !== b.checkin) || (p.checkout && p.checkout !== b.checkout)) {
+        throw new Error("Prebook returned a different hotel or dates than requested");
+      }
       const priceChanged = p.price.amount !== b.quotedPrice.amount || p.price.currency !== b.quotedPrice.currency;
       b = {
         ...transition(b, "prebooked", priceChanged ? `Price changed to ${p.price.amount} ${p.price.currency}` : undefined),
         prebookId: p.prebookId,
         transactionId: p.transactionId,
         prebookPrice: p.price,
+        ...(p.offer ? {
+          roomName: p.offer.roomName,
+          boardName: p.offer.boardName,
+          quotedCancellation: describeCancellation(p.offer),
+        } : {}),
         lastError: undefined,
       };
       await putBooking(b);
@@ -140,6 +139,20 @@ export async function finalise(id: string): Promise<Booking> {
   });
 }
 
+/**
+ * The payment SDK (Stripe under the hood) redirects to returnUrl with redirect_status.
+ * Anything but "succeeded" means no money moved: record payment_failed and don't call book.
+ */
+export async function recordPaymentFailure(id: string, redirectStatus: string): Promise<Booking> {
+  return withBookingLock(id, async () => {
+    let b = await load(id);
+    if (b.state !== "payment_pending") return b;
+    b = { ...transition(b, "payment_failed", `Payment SDK redirect_status=${redirectStatus}`), lastError: { message: "Payment was not completed." } };
+    await putBooking(b);
+    return b;
+  });
+}
+
 /** Re-check a pending booking with the supplier. */
 export async function reconcile(id: string): Promise<Booking> {
   return withBookingLock(id, async () => reconcileLocked(await load(id)));
@@ -159,6 +172,7 @@ function applyOutcome(b: Booking, out: Awaited<ReturnType<typeof bookPrebook>>):
       return {
         ...transition(b, "confirmed", `Supplier status ${out.data.status}`),
         supplierBookingId: out.data.bookingId,
+        hotelName: out.data.hotel?.name ?? b.hotelName,
         hotelConfirmationCode: out.data.hotelConfirmationCode,
         supplierStatus: out.data.status,
         confirmation: redact(out.data),

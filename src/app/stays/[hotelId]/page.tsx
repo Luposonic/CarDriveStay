@@ -63,6 +63,7 @@ async function Rates({ params, searchParams }: PageProps<"/stays/[hotelId]">) {
                 <SelectRateButton
                   hotelId={hotelId} hotelName={name} offerId={o.offerId}
                   checkin={checkin} checkout={checkout} adults={adults}
+                  shown={{ total: o.total, roomName: o.roomName, boardName: o.boardName, cancellation: describeCancellation(o) }}
                 />
               </div>
             </li>

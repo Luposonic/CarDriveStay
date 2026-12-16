@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 
 export function SelectRateButton(props: {
   hotelId: string; hotelName: string; offerId: string; checkin: string; checkout: string; adults: number;
+  shown: { total: { amount: number; currency: string }; roomName: string; boardName?: string; cancellation: string };
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);

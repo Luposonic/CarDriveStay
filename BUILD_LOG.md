@@ -44,7 +44,7 @@
 - Product and repo renamed from "Motoring Stays" (the brief's working name) to Car Drive Stay /
   `Luposonic/CarDriveStay`. Visible brand, README and package name updated.
 
-## 2026-12-16 – Milestone 2 (code only): rates, prebook, sandbox payment, booking
+## 2026-12-16 – Milestone 2: rates, prebook, sandbox payment, booking (proven in sandbox)
 
 ### What was built
 - `src/domain/booking.ts`: explicit internal states (`draft` → `availability_checked` → `prebooking` →
@@ -74,9 +74,32 @@
 - Rate is re-checked against a live rates response before a booking is created; the browser's price is
   never trusted. Price change at prebook is shown and must be accepted before payment.
 
-### Not yet verified
-- **Nothing in this milestone has run against the live sandbox yet** (no key in the environment).
-  Prebook/book response field names come from docs.nuitee.com, Dec 2026; confirm against real responses.
-- Whether the SDK appends anything to `returnUrl`, and how a declined card surfaces (currently: book fails
-  → `failed`).
-- Booking status values other than `CONFIRMED` (anything else is treated as pending and reconciled).
+### Verified live (sandbox key, 2026-12-16)
+- Two end-to-end test bookings through the real UI in headless Chrome: rooms page → Select → lead guest →
+  Nuitee payment form (Stripe test mode, card 4242) → `/rates/book` → confirmation page.
+  LiteAPI booking IDs `cdT2PbHKP` and `lenh44b3I`, status `CONFIRMED`, hotel 25hours Hotel Florence
+  Piazza San Paolino (`lp655756d4`), 2027-01-20 to 01-22, €235.87, hotel confirmation code `test`.
+- State history of a real run: draft → availability_checked → prebooking → prebooked → payment_pending
+  → booking_pending → confirmed, about 21 s end to end (book call 3.3 s, prebook 1.4 s).
+- Prebook response fields match our types: `prebookId`, `price`, `currency`, `priceDifferencePercent`,
+  `cancellationChanged`, `boardChanged`, `transactionId` (`tr_…`), `secretKey` (a Stripe PaymentIntent
+  client secret), `paymentTypes`, `roomTypes`, `checkin`, `checkout`.
+
+### Learned from the live API
+- **offerIds are per search.** A fresh `/hotels/rates` call returns new offerIds for the same room, so
+  "re-search and match the offerId" always fails. Prebook is now the supplier-side validation; its
+  price, room and cancellation terms replace what the browser showed, and a price change is surfaced.
+- The payment SDK loads `liteAPIPaymentStripe.js`; sandbox config resolves to provider `stripe-test`.
+  Hosts needed: payment-wrapper.liteapi.travel, js.stripe.com, api.stripe.com, m.stripe.network,
+  merchant-ui-api.stripe.com (r.stripe.com is telemetry only and can stay blocked).
+- The SDK redirects to `returnUrl?payment_intent=…&payment_intent_client_secret=…&redirect_status=succeeded`.
+  We read `redirect_status`, strip the query from the URL, and record `payment_failed` (no book call)
+  for anything but `succeeded`.
+- Sandbox room names in the book response differ from rates ("Test rate 1"); we keep the prebook name.
+
+### Still open
+- Declined-card and 3DS paths not exercised yet (Stripe test cards 4000 0000 0000 0002 / 3220).
+- 409 / 503 / timeout paths are coded per docs but not provoked.
+- Booking store is JSON files; move to Postgres before anything shared.
+- A `network_error` log line with 0 ms appears beside each rooms-page search; looks like the aborted
+  prerender pass under Cache Components, not a supplier failure. Worth confirming.

@@ -13,7 +13,14 @@ export function BookingStatus({ id }: { id: string }) {
     started.current = true;
     let cancelled = false;
     (async () => {
-      const res = await fetch(`/api/bookings/${id}/finalise`, { method: "POST" });
+      // Stripe appends payment_intent, its client secret and redirect_status. Read status, then drop them from the URL.
+      const redirectStatus = new URLSearchParams(location.search).get("redirect_status");
+      history.replaceState(null, "", location.pathname);
+      const res = await fetch(`/api/bookings/${id}/finalise`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ redirectStatus }),
+      });
       let body = await res.json();
       if (!res.ok) { setError(body.error); return; }
       for (let i = 0; i < 20 && !cancelled; i++) {
@@ -33,6 +40,13 @@ export function BookingStatus({ id }: { id: string }) {
       <div>
         <h1 className="font-serif text-2xl">Confirming with the hotel…</h1>
         <p className="mt-2 text-sm text-stone-500">Payment is not the same as a confirmed room. We&apos;re waiting for the hotel&apos;s confirmation. Please don&apos;t pay again.</p>
+      </div>
+    );
+  if (b.state === "payment_failed")
+    return (
+      <div>
+        <h1 className="font-serif text-2xl">Payment not completed</h1>
+        <p className="mt-2 text-sm text-stone-600">No booking was made. <a className="underline" href={`/booking/${id}`}>Try again</a> (we&apos;ll re-hold the rate first).</p>
       </div>
     );
   return (
