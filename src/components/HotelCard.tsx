@@ -4,7 +4,10 @@ function money(m: { amount: number; currency: string }) {
   return new Intl.NumberFormat("en-GB", { style: "currency", currency: m.currency, maximumFractionDigits: 0 }).format(m.amount);
 }
 
-export function HotelCard({ hotel, nights }: { hotel: HotelResult; nights: number }) {
+export function HotelCard({ hotel, nights, checkin, checkout, adults }: {
+  hotel: HotelResult; nights: number; checkin: string; checkout: string; adults: number;
+}) {
+  const roomsHref = `/stays/${encodeURIComponent(hotel.supplierHotelId)}?${new URLSearchParams({ checkin, checkout, adults: String(adults), name: hotel.name })}`;
   const offer = hotel.cheapest;
   return (
     <article className="flex flex-col border border-stone-200 bg-white">
@@ -43,6 +46,9 @@ export function HotelCard({ hotel, nights }: { hotel: HotelResult; nights: numbe
             </>
           ) : (
             <p className="text-sm text-stone-500">No rate returned for these dates.</p>
+          )}
+          {offer && (
+            <a href={roomsHref} className="mt-4 inline-block bg-stone-900 px-4 py-2 text-sm text-white">See rooms</a>
           )}
           <p className="mt-3 text-[10px] uppercase tracking-[0.15em] text-stone-400">LiteAPI {hotel.supplierHotelId}</p>
         </div>
