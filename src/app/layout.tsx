@@ -3,7 +3,7 @@ import Link from "next/link";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Motoring Stays",
+  title: "Car Drive Stay",
   description: "Find somewhere worth driving to.",
 };
 
@@ -14,7 +14,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <header className="border-b border-stone-200">
           <div className="mx-auto max-w-6xl px-6 py-5 flex items-baseline justify-between">
             <Link href="/" className="font-serif text-xl tracking-tight">
-              Motoring Stays
+              Car Drive Stay
             </Link>
             <span className="text-xs uppercase tracking-[0.2em] text-stone-500">Proof of concept</span>
           </div>

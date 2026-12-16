@@ -7,7 +7,7 @@ import { parseSearch } from "@/lib/search-params";
 import { searchRegionHotels } from "@/providers/liteapi/hotels";
 import { LiteApiError } from "@/providers/liteapi/client";
 
-export const metadata: Metadata = { title: "Search · Motoring Stays" };
+export const metadata: Metadata = { title: "Search · Car Drive Stay" };
 
 export default async function SearchPage({ searchParams }: PageProps<"/search">) {
   const params = await searchParams;

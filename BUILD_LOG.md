@@ -39,3 +39,7 @@
 ### Next
 - Capture a real response, then property detail (`GET /data/hotel`), then rates per room, then prebook.
 - Rates, prebook and booking work extends `src/providers/liteapi/` (rates.ts, prebook.ts, book.ts).
+
+## 2026-12-16 – Renamed to Car Drive Stay
+- Product and repo renamed from "Motoring Stays" (the brief's working name) to Car Drive Stay /
+  `Luposonic/CarDriveStay`. Visible brand, README and package name updated.

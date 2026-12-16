@@ -1,4 +1,4 @@
-# Motoring Stays
+# Car Drive Stay
 
 Proof of concept: accommodation for driving trips, built on LiteAPI (Nuitee).
 Milestone 1 is a live hotel search for Tuscany with a results page.
