@@ -34,25 +34,22 @@ export function BookingStatus({ id }: { id: string }) {
     return () => { cancelled = true; };
   }, [id]);
 
-  if (error) return <p className="text-sm text-red-700">{error}</p>;
-  if (!b || b.state === "booking_pending" || b.state === "payment_pending")
-    return (
-      <div>
-        <h1 className="font-serif text-2xl">Confirming with the hotel…</h1>
-        <p className="mt-2 text-sm text-stone-500">Payment is not the same as a confirmed room. We&apos;re waiting for the hotel&apos;s confirmation. Please don&apos;t pay again.</p>
-      </div>
-    );
-  if (b.state === "payment_failed")
-    return (
-      <div>
-        <h1 className="font-serif text-2xl">Payment not completed</h1>
-        <p className="mt-2 text-sm text-stone-600">No booking was made. <a className="underline" href={`/booking/${id}`}>Try again</a> (we&apos;ll re-hold the rate first).</p>
-      </div>
-    );
-  return (
-    <div>
-      <h1 className="font-serif text-2xl">Booking not completed</h1>
-      <p className="mt-2 text-sm text-stone-600">{b.error ?? `Status: ${b.state.replace(/_/g, " ")}`}</p>
+  const card = (title: string, body: React.ReactNode, pending = false) => (
+    <div className="mx-auto mt-10 max-w-md rounded-[28px] border border-stone-200 bg-white p-7 text-center shadow-[0_24px_60px_-24px_rgba(28,25,23,0.35)]">
+      {pending && (
+        <span className="mx-auto mb-4 flex w-fit gap-1" aria-hidden>
+          {[0, 150, 300].map((d) => <span key={d} className="h-2 w-2 animate-pulse rounded-full bg-stone-400" style={{ animationDelay: `${d}ms` }} />)}
+        </span>
+      )}
+      <h1 className="font-serif text-2xl tracking-tight">{title}</h1>
+      <div className="mt-2 text-sm text-stone-600">{body}</div>
     </div>
   );
+
+  if (error) return card("Something went wrong", error);
+  if (!b || b.state === "booking_pending" || b.state === "payment_pending")
+    return card("Confirming with the hotel…", <>Payment isn&apos;t the same as a confirmed room, so I&apos;m waiting for the hotel to confirm. Please don&apos;t pay again.</>, true);
+  if (b.state === "payment_failed")
+    return card("Payment not completed", <>No booking was made. <a className="underline underline-offset-2" href={`/booking/${id}`}>Try again</a> and I&apos;ll hold the rate first.</>);
+  return card("Booking not completed", b.error ?? `Status: ${b.state.replace(/_/g, " ")}`);
 }
