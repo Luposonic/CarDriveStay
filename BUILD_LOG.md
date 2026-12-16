@@ -77,7 +77,7 @@
 ### Verified live (sandbox key, 2026-12-16)
 - Two end-to-end test bookings through the real UI in headless Chrome: rooms page → Select → lead guest →
   Nuitee payment form (Stripe test mode, card 4242) → `/rates/book` → confirmation page.
-  LiteAPI booking IDs `cdT2PbHKP` and `lenh44b3I`, status `CONFIRMED`, hotel 25hours Hotel Florence
+  LiteAPI booking IDs `cdT2PbHKP`, `lenh44b3I` and (after merging the live-search fixes) `SiMuV9FE1`, status `CONFIRMED`, hotel 25hours Hotel Florence
   Piazza San Paolino (`lp655756d4`), 2027-01-20 to 01-22, €235.87, hotel confirmation code `test`.
 - State history of a real run: draft → availability_checked → prebooking → prebooked → payment_pending
   → booking_pending → confirmed, about 21 s end to end (book call 3.3 s, prebook 1.4 s).
@@ -101,5 +101,3 @@
 - Declined-card and 3DS paths not exercised yet (Stripe test cards 4000 0000 0000 0002 / 3220).
 - 409 / 503 / timeout paths are coded per docs but not provoked.
 - Booking store is JSON files; move to Postgres before anything shared.
-- A `network_error` log line with 0 ms appears beside each rooms-page search; looks like the aborted
-  prerender pass under Cache Components, not a supplier failure. Worth confirming.
