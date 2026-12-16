@@ -54,3 +54,11 @@ See `BUILD_LOG.md` for decisions, guesses and open questions.
 Search → "See rooms" → Select a rate → lead guest → Nuitee payment form → confirmation.
 Only sandbox keys are accepted for payment. Test card: `4242 4242 4242 4242`, any future expiry, any CVC.
 Booking records are JSON files under `.data/bookings` (override with `BOOKING_STORE_DIR`).
+On Vercel, set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (add Upstash for Redis from the
+Vercel Marketplace) so bookings survive across serverless instances.
+
+## Deploy (Vercel)
+
+1. Import the repo at vercel.com/new (framework: Next.js, defaults are fine).
+2. Add `LITEAPI_API_KEY` (sandbox key) as an environment variable.
+3. Storage → Upstash for Redis → connect to the project, then redeploy.
