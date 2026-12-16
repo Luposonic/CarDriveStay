@@ -1,88 +1,117 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import type { HotelSearchResult } from "@/domain/hotel";
 import { SearchForm } from "@/components/SearchForm";
 import { HotelCard } from "@/components/HotelCard";
-import { getRegion } from "@/domain/regions";
-import { parseSearch } from "@/lib/search-params";
+import { AppShell, AssistantMessage, CardSkeleton, Thinking, UserBubble, dateRange } from "@/components/Chat";
+import { getRegion, type Region } from "@/domain/regions";
+import { parseSearch, type ParsedSearch } from "@/lib/search-params";
 import { searchRegionHotels } from "@/providers/liteapi/hotels";
 import { LiteApiError } from "@/providers/liteapi/client";
 
 export const metadata: Metadata = { title: "Search · Car Drive Stay" };
 
-export default async function SearchPage({ searchParams }: PageProps<"/search">) {
+type Outcome = { ok: true; result: HotelSearchResult } | { ok: false; title: string; message: string };
+
+export default function SearchPage({ searchParams }: PageProps<"/search">) {
+  return (
+    <Suspense fallback={<AppShell conversation={<Thinking label="Reading your search…" />} composer={null} canvas={<CardSkeleton />} />}>
+      <Search searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function Search({ searchParams }: Pick<PageProps<"/search">, "searchParams">) {
   const params = await searchParams;
   const regionSlug = (Array.isArray(params.region) ? params.region[0] : params.region) || "tuscany";
   const region = getRegion(regionSlug);
   // parseSearch reads today's date, so it must run per request, not in the prerendered shell.
   await io();
   const parsed = parseSearch(params);
-  const { checkin, checkout, adults, cars, nights, occupancies } = parsed.value;
+  const q = parsed.value;
 
-  let error: { title: string; message: string } | undefined;
-  let result: HotelSearchResult | undefined;
-  if (!region) {
-    error = { title: "Unknown region", message: "Only Tuscany is available in this build." };
-  } else if (!parsed.ok) {
-    error = { title: "Check your search", message: parsed.error };
-  } else {
-    try {
-      result = await searchRegionHotels({ region, checkin, checkout, occupancies, nights });
-    } catch (err) {
-      if (!(err instanceof LiteApiError)) console.error(err);
-      error = {
-        title: "Search unavailable",
-        message:
-          err instanceof LiteApiError && err.operation === "config"
-            ? err.message
-            : "We couldn't reach the hotel supplier just now. Please try again in a moment.",
-      };
-    }
-  }
-
-  let body: React.ReactNode;
-  if (error || !result || !region) {
-    body = <Notice title={error?.title ?? "Search unavailable"}>{error?.message}</Notice>;
-  } else {
-    body = (
-      <>
-        <div className="mb-6 flex flex-wrap items-baseline justify-between gap-2">
-          <h1 className="font-serif text-3xl">
-            {result.hotels.length} stays in {region.name}
-          </h1>
-          <p className="text-xs text-stone-500">
-            {result.sandbox ? "Sandbox data · " : ""}Live rates · {nights} night{nights > 1 ? "s" : ""} · {adults} adult
-            {adults > 1 ? "s" : ""} · {cars} car{cars > 1 ? "s" : ""}, {cars} room{cars > 1 ? "s" : ""} · {result.meta.latencyMs} ms
-          </p>
-        </div>
-        {result.hotels.length === 0 ? (
-          <Notice title="No availability">LiteAPI returned no available hotels for these dates. Try other dates.</Notice>
-        ) : (
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {result.hotels.map((h) => (
-              <HotelCard key={h.supplierHotelId} hotel={h} nights={nights} checkin={checkin} checkout={checkout} adults={adults} cars={cars} />
-            ))}
-          </div>
-        )}
-      </>
-    );
-  }
+  // One supplier call, shared by the reply and the grid so each can stream when ready.
+  const outcome: Promise<Outcome> = !region
+    ? Promise.resolve({ ok: false, title: "Unknown region", message: "Only Tuscany is available in this build." })
+    : !parsed.ok
+      ? Promise.resolve({ ok: false, title: "Check your search", message: parsed.error })
+      : run(region, q);
 
   return (
-    <div className="mx-auto max-w-6xl px-6 py-10">
-      <div className="mb-10">
-        <SearchForm checkin={checkin} checkout={checkout} adults={adults} cars={cars} region={regionSlug} compact />
-      </div>
-      {body}
-    </div>
+    <AppShell
+      conversation={
+        <>
+          <UserBubble>
+            {region?.name ?? regionSlug}, {dateRange(q.checkin, q.checkout)}. {q.adults} adult{q.adults > 1 ? "s" : ""} in {q.cars} car{q.cars > 1 ? "s" : ""}.
+          </UserBubble>
+          <Suspense fallback={<Thinking label={`Checking live availability across ${region?.name ?? "the region"}…`} />}>
+            <Reply outcome={outcome} q={q} region={region} />
+          </Suspense>
+        </>
+      }
+      composer={<SearchForm checkin={q.checkin} checkout={q.checkout} adults={q.adults} cars={q.cars} region={regionSlug} dense />}
+      canvas={
+        <Suspense fallback={<CardSkeleton />}>
+          <Grid outcome={outcome} q={q} region={regionSlug} />
+        </Suspense>
+      }
+    />
   );
 }
 
-function Notice({ title, children }: { title: string; children: React.ReactNode }) {
+async function run(region: Region, q: ParsedSearch): Promise<Outcome> {
+  try {
+    return { ok: true, result: await searchRegionHotels({ region, checkin: q.checkin, checkout: q.checkout, occupancies: q.occupancies, nights: q.nights }) };
+  } catch (err) {
+    if (!(err instanceof LiteApiError)) console.error(err);
+    return {
+      ok: false,
+      title: "Search unavailable",
+      message:
+        err instanceof LiteApiError && err.operation === "config"
+          ? err.message
+          : "I couldn't reach the hotel supplier just now. Please try again in a moment.",
+    };
+  }
+}
+
+async function Reply({ outcome, q, region }: { outcome: Promise<Outcome>; q: ParsedSearch; region?: Region }) {
+  const o = await outcome;
+  if (!o.ok) return <AssistantMessage><p className="font-medium">{o.title}</p><p>{o.message}</p></AssistantMessage>;
+  const { hotels, sandbox, meta } = o.result;
+  const priced = hotels.filter((h) => h.cheapest).length;
+  if (priced === 0) return <AssistantMessage><p>I couldn&apos;t find any available stays in {region?.name} for those dates. Try moving the dates a little.</p></AssistantMessage>;
   return (
-    <div className="border border-stone-200 bg-white p-6">
-      <h2 className="font-serif text-xl">{title}</h2>
-      <p className="mt-2 text-sm text-stone-600">{children}</p>
+    <AssistantMessage meta={`${sandbox ? "Sandbox data · " : ""}${meta.latencyMs} ms`}>
+      <p>
+        I found <strong className="font-medium">{priced} stays</strong> in {region?.name} with live rates for {q.nights} night{q.nights > 1 ? "s" : ""}.
+      </p>
+      <p>
+        {q.cars === 1
+          ? `Prices are for one room for ${q.adults}.`
+          : `You'll need ${q.cars} rooms, one per car (${q.occupancies.map((r) => r.adults).join(" + ")} adults). Prices cover all ${q.cars} rooms.`}{" "}
+        Cheapest first. Where a hotel supplied one, I&apos;ve led with a terrace, garden or outside shot.
+      </p>
+    </AssistantMessage>
+  );
+}
+
+async function Grid({ outcome, q, region }: { outcome: Promise<Outcome>; q: ParsedSearch; region: string }) {
+  const o = await outcome;
+  if (!o.ok || o.result.hotels.length === 0) {
+    return (
+      <div className="flex h-full min-h-60 items-center justify-center rounded-3xl border border-dashed border-stone-300 text-sm text-stone-500">
+        {o.ok ? "No availability for these dates." : o.title}
+      </div>
+    );
+  }
+  return (
+    <div className="grid gap-5 sm:grid-cols-2 2xl:grid-cols-3">
+      {o.result.hotels.map((h, i) => (
+        <HotelCard key={h.supplierHotelId} hotel={h} nights={q.nights} checkin={q.checkin} checkout={q.checkout}
+          adults={q.adults} cars={q.cars} region={region} eager={i < 4} />
+      ))}
     </div>
   );
 }

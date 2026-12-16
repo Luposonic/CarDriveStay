@@ -1,58 +1,79 @@
+import { Suspense } from "react";
 import type { HotelResult } from "@/domain/hotel";
+import { getHotelContent } from "@/providers/liteapi/content";
+import { captionLabel } from "@/domain/photos";
 
 function money(m: { amount: number; currency: string }) {
   return new Intl.NumberFormat("en-GB", { style: "currency", currency: m.currency, maximumFractionDigits: 0 }).format(m.amount);
 }
 
-export function HotelCard({ hotel, nights, checkin, checkout, adults, cars }: {
-  hotel: HotelResult; nights: number; checkin: string; checkout: string; adults: number; cars: number;
+export function HotelCard({ hotel, nights, checkin, checkout, adults, cars, region, eager }: {
+  hotel: HotelResult; nights: number; checkin: string; checkout: string; adults: number; cars: number; region: string; eager?: boolean;
 }) {
-  const roomsHref = `/stays/${encodeURIComponent(hotel.supplierHotelId)}?${new URLSearchParams({ checkin, checkout, adults: String(adults), cars: String(cars), name: hotel.name })}`;
+  const roomsHref = `/stays/${encodeURIComponent(hotel.supplierHotelId)}?${new URLSearchParams({ checkin, checkout, adults: String(adults), cars: String(cars), region, name: hotel.name })}`;
   const offer = hotel.cheapest;
+  const Wrapper = offer ? "a" : "div";
   return (
-    <article className="flex flex-col border border-stone-200 bg-white">
-      <div className="aspect-[4/3] bg-stone-100">
-        {hotel.photoUrl ? (
-          // Supplier CDN hosts vary, so we use a plain img rather than next/image for now.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={hotel.photoUrl} alt={hotel.name} loading="lazy" className="h-full w-full object-cover" />
-        ) : (
-          <div className="flex h-full items-center justify-center text-xs text-stone-400">No photo supplied</div>
-        )}
+    <Wrapper {...(offer ? { href: roomsHref } : {})}
+      className="group flex flex-col overflow-hidden rounded-3xl border border-stone-200 bg-white transition hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-20px_rgba(28,25,23,0.35)]">
+      <div className="relative aspect-[3/2] overflow-hidden bg-stone-100">
+        <Suspense fallback={<Photo url={hotel.photoUrl} alt={hotel.name} eager={eager} />}>
+          <BestPhoto hotel={hotel} eager={eager} />
+        </Suspense>
       </div>
       <div className="flex flex-1 flex-col p-5">
-        <h2 className="font-serif text-xl leading-snug">{hotel.name}</h2>
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="font-serif text-xl leading-snug">{hotel.name}</h2>
+          {hotel.stars ? <span className="shrink-0 pt-1 text-xs text-stone-500">{hotel.stars}★</span> : null}
+        </div>
         <p className="mt-1 text-sm text-stone-500">{[hotel.address, hotel.city].filter(Boolean).join(", ") || "Address not supplied"}</p>
-        <p className="mt-2 text-xs text-stone-500">
-          {hotel.stars ? `${hotel.stars}★` : null}
-          {hotel.stars && hotel.reviewScore ? " · " : null}
-          {hotel.reviewScore ? `Guest score ${hotel.reviewScore}${hotel.reviewCount ? ` (${hotel.reviewCount})` : ""}` : null}
-        </p>
-        <div className="mt-auto pt-5">
+        {hotel.reviewScore ? (
+          <p className="mt-1 text-xs text-stone-500">Guest score {hotel.reviewScore}{hotel.reviewCount ? ` (${hotel.reviewCount})` : ""}</p>
+        ) : null}
+        <div className="mt-auto flex items-end justify-between gap-3 pt-5">
           {offer ? (
-            <>
-              <p className="text-2xl">
-                {money(offer.total)}
-                <span className="ml-2 text-sm text-stone-500">
-                  {nights} night{nights > 1 ? "s" : ""} · {money(offer.perNight)}/night
-                </span>
+            <div>
+              <p className="text-2xl">{money(offer.total)}</p>
+              <p className="text-xs text-stone-500">
+                {nights} night{nights > 1 ? "s" : ""}{cars > 1 ? ` · ${cars} rooms` : ""} ·{" "}
+                {offer.refundable === true ? "Refundable" : offer.refundable === false ? "Non-refundable" : "Terms unknown"}
               </p>
-              <p className="mt-1 text-xs text-stone-500">
-                {offer.roomName}
-                {offer.boardName ? ` · ${offer.boardName}` : ""}
-                {" · "}
-                {offer.refundable === true ? "Refundable" : offer.refundable === false ? "Non-refundable" : "Cancellation terms unknown"}
-              </p>
-            </>
+            </div>
           ) : (
-            <p className="text-sm text-stone-500">No rate returned for these dates.</p>
+            <p className="text-sm text-stone-500">No rate for these dates.</p>
           )}
           {offer && (
-            <a href={roomsHref} className="mt-4 inline-block bg-stone-900 px-4 py-2 text-sm text-white">See rooms</a>
+            <span className="rounded-full bg-stone-900 px-4 py-2 text-sm text-white transition group-hover:bg-stone-700">See rooms</span>
           )}
-          <p className="mt-3 text-[10px] uppercase tracking-[0.15em] text-stone-400">LiteAPI {hotel.supplierHotelId}</p>
         </div>
       </div>
-    </article>
+    </Wrapper>
   );
+}
+
+/** Swap in the best outdoor or exterior photo once the hotel's image list arrives (cached for a day). */
+async function BestPhoto({ hotel, eager }: { hotel: HotelResult; eager?: boolean }) {
+  const content = await getHotelContent(hotel.supplierHotelId);
+  const best = content?.photos[0];
+  const free = content?.parking?.toUpperCase() === "FREE";
+  return (
+    <>
+      <Photo url={best?.url ?? hotel.photoUrl} alt={best?.caption ? `${hotel.name}: ${best.caption}` : hotel.name} eager={eager} />
+      <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
+        {best && (best.kind === "outdoor" || best.kind === "view") && best.caption && <Chip>{captionLabel(best.caption)}</Chip>}
+        {free && <Chip>Free parking</Chip>}
+      </div>
+    </>
+  );
+}
+
+function Photo({ url, alt, eager }: { url?: string; alt: string; eager?: boolean }) {
+  if (!url) return <div className="flex h-full items-center justify-center text-xs text-stone-400">No photo supplied</div>;
+  // Supplier CDN hosts vary, so a plain img rather than next/image.
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={url} alt={alt} loading={eager ? "eager" : "lazy"} className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]" />;
+}
+
+function Chip({ children }: { children: React.ReactNode }) {
+  return <span className="rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-medium text-stone-800 backdrop-blur">{children}</span>;
 }

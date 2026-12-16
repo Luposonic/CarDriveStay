@@ -30,7 +30,7 @@ export function SelectRateButton(props: {
   return (
     <div>
       <button onClick={select} disabled={busy}
-        className="mt-2 bg-stone-900 px-4 py-2 text-sm text-white disabled:opacity-50">
+        className="rounded-full bg-stone-900 px-5 py-2 text-sm text-white transition hover:bg-stone-700 disabled:opacity-50">
         {busy ? "Checking…" : "Select"}
       </button>
       {error && <p className="mt-1 text-xs text-red-700">{error}</p>}

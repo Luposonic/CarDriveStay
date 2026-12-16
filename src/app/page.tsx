@@ -6,7 +6,7 @@ import { defaultDates } from "@/lib/search-params";
 
 export default function Home() {
   return (
-    <section className="mx-auto grid min-h-[calc(100svh-8.5rem)] max-w-6xl items-center gap-12 px-6 py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-16 lg:py-10">
+    <section className="mx-auto grid min-h-[calc(100svh-3.5rem)] max-w-6xl items-center gap-12 px-6 py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-16 lg:py-10">
       <div className="max-w-xl">
         <p className="text-xs uppercase tracking-[0.2em] text-stone-500">Stays for people who drive</p>
         <h1 className="mt-4 font-serif text-5xl leading-[1.05] tracking-tight sm:text-6xl">
@@ -33,5 +33,5 @@ export default function Home() {
 async function DatedSearchForm() {
   await io();
   const { checkin, checkout } = defaultDates();
-  return <SearchForm checkin={checkin} checkout={checkout} adults={2} cars={1} />;
+  return <SearchForm checkin={checkin} checkout={checkout} adults={2} cars={1} heading="Where are we driving to?" />;
 }

@@ -1,77 +1,156 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { io } from "next/cache";
 import { getHotelRates } from "@/providers/liteapi/rates";
+import { getHotelContent } from "@/providers/liteapi/content";
 import { LiteApiError } from "@/providers/liteapi/client";
-import { parseSearch } from "@/lib/search-params";
-import { describeCancellation } from "@/domain/rates";
+import { parseSearch, type ParsedSearch } from "@/lib/search-params";
+import { describeCancellation, type RoomOffer } from "@/domain/rates";
 import { money } from "@/lib/format";
+import { captionLabel } from "@/domain/photos";
 import { SelectRateButton } from "@/components/SelectRateButton";
+import { SearchForm } from "@/components/SearchForm";
+import { AppShell, AssistantMessage, CardSkeleton, Thinking, UserBubble, dateRange } from "@/components/Chat";
 
 export const metadata: Metadata = { title: "Rooms and rates · Car Drive Stay" };
 
+type Outcome = { ok: true; offers: RoomOffer[] } | { ok: false; message: string };
+
 export default function StayPage(props: PageProps<"/stays/[hotelId]">) {
   return (
-    <div className="mx-auto max-w-4xl px-6 py-10">
-      <Suspense fallback={<p className="text-sm text-stone-500">Checking live availability…</p>}>
-        <Rates {...props} />
-      </Suspense>
+    <Suspense fallback={<AppShell conversation={<Thinking label="Opening this stay…" />} composer={null} canvas={<CardSkeleton count={2} />} />}>
+      <Stay {...props} />
+    </Suspense>
+  );
+}
+
+async function Stay({ params, searchParams }: PageProps<"/stays/[hotelId]">) {
+  const { hotelId } = await params;
+  const sp = await searchParams;
+  const first = (k: string) => (Array.isArray(sp[k]) ? sp[k]?.[0] : sp[k]) as string | undefined;
+  const name = first("name") || "This stay";
+  const region = first("region") || "tuscany";
+  await io(); // parseSearch reads today's date: render per request
+  const parsed = parseSearch(sp);
+  const q = parsed.value;
+  const outcome: Promise<Outcome> = parsed.ok ? rates(hotelId, q) : Promise.resolve({ ok: false, message: parsed.error });
+  const backHref = `/search?${new URLSearchParams({ region, checkin: q.checkin, checkout: q.checkout, adults: String(q.adults), cars: String(q.cars) })}`;
+
+  return (
+    <AppShell
+      conversation={
+        <>
+          <Link href={backHref} className="inline-flex items-center gap-1 text-xs text-stone-500 hover:text-stone-900">← All stays</Link>
+          <UserBubble>
+            Show me rooms at {name} for {dateRange(q.checkin, q.checkout)}. {q.adults} adult{q.adults > 1 ? "s" : ""} in {q.cars} car{q.cars > 1 ? "s" : ""}.
+          </UserBubble>
+          <Suspense fallback={<Thinking label="Checking live rooms and rates…" />}>
+            <Reply outcome={outcome} q={q} hotelId={hotelId} />
+          </Suspense>
+        </>
+      }
+      composer={
+        <SearchForm checkin={q.checkin} checkout={q.checkout} adults={q.adults} cars={q.cars} region={region}
+          action={`/stays/${encodeURIComponent(hotelId)}`} hidden={{ name }} showRegion={false} dense />
+      }
+      canvas={
+        <div className="space-y-8">
+          <div>
+            <h1 className="font-serif text-4xl tracking-tight">{name}</h1>
+            <p className="mt-1 text-sm text-stone-500">
+              {dateRange(q.checkin, q.checkout)} · {q.nights} night{q.nights > 1 ? "s" : ""} · {q.cars === 1 ? "one room" : `${q.cars} rooms, one per car`}
+            </p>
+          </div>
+          <Suspense fallback={<div className="aspect-[2/1] animate-pulse rounded-3xl bg-stone-100" />}>
+            <Gallery hotelId={hotelId} name={name} />
+          </Suspense>
+          <Suspense fallback={<CardSkeleton count={2} />}>
+            <Rooms outcome={outcome} q={q} hotelId={hotelId} name={name} />
+          </Suspense>
+        </div>
+      }
+    />
+  );
+}
+
+async function rates(hotelId: string, q: ParsedSearch): Promise<Outcome> {
+  try {
+    return { ok: true, offers: await getHotelRates({ hotelId, checkin: q.checkin, checkout: q.checkout, occupancies: q.occupancies }) };
+  } catch (e) {
+    if (!(e instanceof LiteApiError)) console.error(e);
+    return { ok: false, message: "I couldn't reach the hotel supplier just now. Please try again." };
+  }
+}
+
+async function Reply({ outcome, q, hotelId }: { outcome: Promise<Outcome>; q: ParsedSearch; hotelId: string }) {
+  const [o, content] = await Promise.all([outcome, getHotelContent(hotelId)]);
+  if (!o.ok) return <AssistantMessage><p>{o.message}</p></AssistantMessage>;
+  if (o.offers.length === 0) return <AssistantMessage><p>No rooms are available for those dates. Try other dates in the box below.</p></AssistantMessage>;
+  const cheapest = o.offers[0];
+  const parking = content?.parking?.toUpperCase();
+  return (
+    <AssistantMessage meta="Live LiteAPI rates">
+      <p>
+        {o.offers.length} option{o.offers.length > 1 ? "s" : ""} available, from <strong className="font-medium">{money(cheapest.total)}</strong>
+        {q.cars > 1 ? ` for all ${q.cars} rooms` : ""} for {q.nights} night{q.nights > 1 ? "s" : ""}.
+      </p>
+      {parking === "FREE" && <p>The hotel lists free parking.</p>}
+      {parking === "PAID" && <p>The hotel lists paid parking, so budget for it and check whether it&apos;s secure before you go.</p>}
+      <p>Pick a rate on the right and I&apos;ll hold it with the hotel before you pay.</p>
+    </AssistantMessage>
+  );
+}
+
+async function Gallery({ hotelId, name }: { hotelId: string; name: string }) {
+  const content = await getHotelContent(hotelId);
+  const photos = content?.photos.slice(0, 3) ?? [];
+  if (!photos.length) return null;
+  const [main, ...rest] = photos;
+  return (
+    <div className="grid gap-3 sm:aspect-[2/1] sm:grid-cols-3 sm:grid-rows-2">
+      {[main, ...rest].map((p, i) => (
+        <figure key={p.url} className={`relative aspect-[4/3] overflow-hidden rounded-3xl bg-stone-100 sm:aspect-auto ${i === 0 ? "sm:col-span-2 sm:row-span-2" : ""}`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={p.url} alt={p.caption ? `${name}: ${p.caption}` : name} className="h-full w-full object-cover" loading={i === 0 ? "eager" : "lazy"} />
+          {p.caption && (
+            <figcaption className="absolute bottom-3 left-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-medium text-stone-800">
+              {captionLabel(p.caption)}
+            </figcaption>
+          )}
+        </figure>
+      ))}
     </div>
   );
 }
 
-async function Rates({ params, searchParams }: PageProps<"/stays/[hotelId]">) {
-  const { hotelId } = await params;
-  const sp = await searchParams;
-  const name = (Array.isArray(sp.name) ? sp.name[0] : sp.name) || "This stay";
-  await io(); // parseSearch reads today's date: render per request
-  const parsed = parseSearch(sp);
-  if (!parsed.ok) return <p className="text-sm text-red-700">{parsed.error}</p>;
-  const { checkin, checkout, adults, cars, nights, occupancies } = parsed.value;
-
-  let offers;
-  try {
-    offers = await getHotelRates({ hotelId, checkin, checkout, occupancies });
-  } catch (e) {
-    if (!(e instanceof LiteApiError)) console.error(e);
-    return <p className="text-sm text-red-700">We couldn&apos;t reach the hotel supplier just now. Please try again.</p>;
-  }
-
+async function Rooms({ outcome, q, hotelId, name }: { outcome: Promise<Outcome>; q: ParsedSearch; hotelId: string; name: string }) {
+  const o = await outcome;
+  if (!o.ok || o.offers.length === 0) return null;
   return (
-    <>
-      <h1 className="font-serif text-3xl">{name}</h1>
-      <p className="mt-1 text-sm text-stone-500">
-        {checkin} to {checkout} · {nights} night{nights > 1 ? "s" : ""} · {adults} adult{adults > 1 ? "s" : ""} · {cars === 1 ? "one room" : `${cars} rooms, one per car`} · live LiteAPI rates
-      </p>
-      {offers.length === 0 ? (
-        <p className="mt-8 text-sm text-stone-600">No rooms are available for these dates.</p>
-      ) : (
-        <ul className="mt-8 divide-y divide-stone-200 border border-stone-200 bg-white">
-          {offers.map((o) => (
-            <li key={o.offerId} className="flex flex-wrap items-center justify-between gap-4 p-5">
-              <div>
-                <p className="font-medium">{o.roomName}</p>
-                <p className="mt-1 text-xs text-stone-500">
-                  {o.boardName ?? "Board not stated"} · {describeCancellation(o)}
-                </p>
-                {o.taxesAndFees.some((t) => !t.included) && (
-                  <p className="mt-1 text-xs text-amber-700">
-                    Payable at hotel: {o.taxesAndFees.filter((t) => !t.included).map((t) => `${t.description ?? "fee"} ${money(t.amount)}`).join(", ")}
-                  </p>
-                )}
-              </div>
-              <div className="text-right">
-                <p className="text-xl">{money(o.total)}</p>
-                <SelectRateButton
-                  hotelId={hotelId} hotelName={name} offerId={o.offerId}
-                  checkin={checkin} checkout={checkout} occupancies={occupancies}
-                  shown={{ total: o.total, roomName: o.roomName, boardName: o.boardName, cancellation: describeCancellation(o) }}
-                />
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-    </>
+    <div>
+      <h2 className="mb-4 text-xs font-medium uppercase tracking-[0.18em] text-stone-500">Rooms and rates</h2>
+      <div className="grid gap-4 xl:grid-cols-2">
+        {o.offers.map((o) => (
+          <div key={o.offerId} className="flex flex-col rounded-3xl border border-stone-200 bg-white p-5">
+            <p className="font-medium">{o.roomName}</p>
+            <p className="mt-1 text-xs text-stone-500">{o.boardName ?? "Board not stated"} · {describeCancellation(o)}</p>
+            {o.taxesAndFees.some((t) => !t.included) && (
+              <p className="mt-1 text-xs text-amber-700">
+                Payable at hotel: {o.taxesAndFees.filter((t) => !t.included).map((t) => `${t.description ?? "fee"} ${money(t.amount)}`).join(", ")}
+              </p>
+            )}
+            <div className="mt-auto flex items-end justify-between gap-3 pt-4">
+              <p className="text-2xl">{money(o.total)}</p>
+              <SelectRateButton
+                hotelId={hotelId} hotelName={name} offerId={o.offerId}
+                checkin={q.checkin} checkout={q.checkout} occupancies={q.occupancies}
+                shown={{ total: o.total, roomName: o.roomName, boardName: o.boardName, cancellation: describeCancellation(o) }}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
