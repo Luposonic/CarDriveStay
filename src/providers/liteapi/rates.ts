@@ -50,6 +50,7 @@ export function toRoomOffer(rt: LiteRoomType): RoomOffer | undefined {
     refundable: cp?.refundableTag === "RFN",
     cancellationDeadlines: (cp?.cancelPolicyInfos ?? []).map((c) => ({
       from: c.cancelTime,
+      timezone: c.timezone,
       penalty: { amount: c.amount, currency: c.currency },
     })),
     taxesAndFees: (first?.retailRate?.taxesAndFees ?? []).map((t) => ({

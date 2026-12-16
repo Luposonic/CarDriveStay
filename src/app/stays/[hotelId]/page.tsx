@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import { getHotelRates } from "@/providers/liteapi/rates";
 import { LiteApiError } from "@/providers/liteapi/client";
 import { parseSearch } from "@/lib/search-params";
@@ -23,6 +24,7 @@ async function Rates({ params, searchParams }: PageProps<"/stays/[hotelId]">) {
   const { hotelId } = await params;
   const sp = await searchParams;
   const name = (Array.isArray(sp.name) ? sp.name[0] : sp.name) || "This stay";
+  await io(); // parseSearch reads today's date: render per request
   const parsed = parseSearch(sp);
   if (!parsed.ok) return <p className="text-sm text-red-700">{parsed.error}</p>;
   const { checkin, checkout, adults, nights } = parsed.value;

@@ -18,7 +18,7 @@ export interface LiteRate {
   };
   cancellationPolicies?: {
     refundableTag?: string; // "RFN" | "NRFN"
-    cancelPolicyInfos?: { cancelTime: string; amount: number; currency: string; type?: string }[];
+    cancelPolicyInfos?: { cancelTime: string; amount: number; currency: string; type?: string; timezone?: string }[];
     hotelRemarks?: string[];
   };
 }

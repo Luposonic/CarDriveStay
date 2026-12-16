@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import type { HotelSearchResult } from "@/domain/hotel";
 import { SearchForm } from "@/components/SearchForm";
 import { HotelCard } from "@/components/HotelCard";
@@ -13,6 +14,8 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   const params = await searchParams;
   const regionSlug = (Array.isArray(params.region) ? params.region[0] : params.region) || "tuscany";
   const region = getRegion(regionSlug);
+  // parseSearch reads today's date, so it must run per request, not in the prerendered shell.
+  await io();
   const parsed = parseSearch(params);
   const { checkin, checkout, adults, nights } = parsed.value;
 

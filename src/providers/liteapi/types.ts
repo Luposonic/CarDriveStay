@@ -28,7 +28,7 @@ export type LiteRate = {
   };
   cancellationPolicies?: {
     refundableTag?: "RFN" | "NRFN" | string;
-    cancelPolicyInfos?: { cancelTime?: string; amount?: number; currency?: string; type?: string }[];
+    cancelPolicyInfos?: { cancelTime?: string; amount?: number; currency?: string; type?: string; timezone?: string }[];
   };
 };
 
