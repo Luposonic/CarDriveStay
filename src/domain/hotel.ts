@@ -1,3 +1,5 @@
+import type { CuratedHotel } from "./curated-hotels";
+
 /** The app's own normalised types. UI code uses these, never raw supplier payloads. */
 
 export type Money = { amount: number; currency: string };
@@ -26,6 +28,8 @@ export type HotelResult = {
   stars?: number;
   location?: { lat: number; lng: number };
   cheapest?: CheapestOffer;
+  /** Our own notes when the hotel is on the curated list. */
+  curated?: CuratedHotel;
 };
 
 export type HotelSearchResult = {

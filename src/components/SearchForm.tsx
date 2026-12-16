@@ -65,7 +65,7 @@ export function SearchForm({
             <label className={label} htmlFor="region">Region</label>
             <select id="region" name="region" defaultValue={region} className={`${input} -ml-0.5 cursor-pointer`}>
               {REGIONS.map((r) => (
-                <option key={r.slug} value={r.slug}>{r.name}, Italy</option>
+                <option key={r.slug} value={r.slug}>{r.name}, {r.country}</option>
               ))}
             </select>
           </div>

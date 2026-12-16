@@ -27,6 +27,12 @@ export function HotelCard({ hotel, nights, checkin, checkout, adults, cars, regi
           {hotel.stars ? <span className="shrink-0 pt-1 text-xs text-stone-500">{hotel.stars}★</span> : null}
         </div>
         <p className="mt-1 text-sm text-stone-500">{[hotel.address, hotel.city].filter(Boolean).join(", ") || "Address not supplied"}</p>
+        {hotel.curated && (
+          <div className="mt-3 space-y-1 text-xs text-stone-600">
+            <p><span className="font-medium text-stone-800">Parking:</span> {hotel.curated.parking.note}</p>
+            <p><span className="font-medium text-stone-800">Drives:</span> {hotel.curated.drives.join(" · ")}</p>
+          </div>
+        )}
         {hotel.reviewScore ? (
           <p className="mt-1 text-xs text-stone-500">Guest score {hotel.reviewScore}{hotel.reviewCount ? ` (${hotel.reviewCount})` : ""}</p>
         ) : null}
@@ -54,7 +60,9 @@ export function HotelCard({ hotel, nights, checkin, checkout, adults, cars, regi
 /** Swap in the best outdoor or exterior photo once the hotel's image list arrives (cached for a day). */
 async function BestPhoto({ hotel, eager }: { hotel: HotelResult; eager?: boolean }) {
   const content = await getHotelContent(hotel.supplierHotelId);
-  const best = content?.photos[0];
+  const hero = hotel.curated?.heroPhoto;
+  // A hand-picked hero photo wins; otherwise the outdoor-first ranking.
+  const best = hero ? { url: hero, caption: undefined, kind: "outdoor" as const } : content?.photos[0];
   const free = content?.parking?.toUpperCase() === "FREE";
   return (
     <>

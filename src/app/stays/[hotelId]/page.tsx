@@ -9,6 +9,7 @@ import { parseSearch, type ParsedSearch } from "@/lib/search-params";
 import { describeCancellation, type RoomOffer } from "@/domain/rates";
 import { money } from "@/lib/format";
 import { captionLabel } from "@/domain/photos";
+import { findCurated } from "@/domain/curated-hotels";
 import { SelectRateButton } from "@/components/SelectRateButton";
 import { SearchForm } from "@/components/SearchForm";
 import { AppShell, AssistantMessage, CardSkeleton, Thinking, UserBubble, dateRange } from "@/components/Chat";
@@ -89,14 +90,17 @@ async function Reply({ outcome, q, hotelId }: { outcome: Promise<Outcome>; q: Pa
   if (o.offers.length === 0) return <AssistantMessage><p>No rooms are available for those dates. Try other dates in the box below.</p></AssistantMessage>;
   const cheapest = o.offers[0];
   const parking = content?.parking?.toUpperCase();
+  const curated = findCurated(hotelId);
   return (
     <AssistantMessage meta="Live LiteAPI rates">
       <p>
         {o.offers.length} option{o.offers.length > 1 ? "s" : ""} available, from <strong className="font-medium">{money(cheapest.total)}</strong>
         {q.cars > 1 ? ` for all ${q.cars} rooms` : ""} for {q.nights} night{q.nights > 1 ? "s" : ""}.
       </p>
-      {parking === "FREE" && <p>The hotel lists free parking.</p>}
-      {parking === "PAID" && <p>The hotel lists paid parking, so budget for it and check whether it&apos;s secure before you go.</p>}
+      {curated ? (
+        <p>Parking: {curated.parking.note}. Roads nearby: {curated.drives.join(", ")}.</p>
+      ) : parking === "FREE" ? <p>The hotel lists free parking.</p> : null}
+      {!curated && parking === "PAID" && <p>The hotel lists paid parking, so budget for it and check whether it&apos;s secure before you go.</p>}
       <p>Pick a rate on the right and I&apos;ll hold it with the hotel before you pay.</p>
     </AssistantMessage>
   );
@@ -104,7 +108,9 @@ async function Reply({ outcome, q, hotelId }: { outcome: Promise<Outcome>; q: Pa
 
 async function Gallery({ hotelId, name }: { hotelId: string; name: string }) {
   const content = await getHotelContent(hotelId);
-  const photos = content?.photos.slice(0, 3) ?? [];
+  const hero = findCurated(hotelId)?.heroPhoto;
+  const ranked = content?.photos ?? [];
+  const photos = (hero ? [{ url: hero, caption: undefined, kind: "outdoor" as const }, ...ranked] : ranked).slice(0, 3);
   if (!photos.length) return null;
   const [main, ...rest] = photos;
   return (

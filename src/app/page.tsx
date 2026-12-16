@@ -20,7 +20,7 @@ export default function Home() {
             <DatedSearchForm />
           </Suspense>
         </div>
-        <p className="mt-4 pl-3 text-xs text-stone-500">Tuscany is live now – Dolomites and Provence next.</p>
+        <p className="mt-4 pl-3 text-xs text-stone-500">Hand-picked stays in Tuscany, the Dolomites, Provence and Lake Annecy.</p>
       </div>
       <div className="h-full lg:max-h-[760px] lg:min-h-[560px]">
         <HeroGallery />

@@ -1,19 +1,10 @@
 import "server-only";
-import type { HotelSearchResult } from "@/domain/hotel";
+import type { HotelResult, HotelSearchResult } from "@/domain/hotel";
 import type { Region } from "@/domain/regions";
+import { curatedForRegion, findCurated } from "@/domain/curated-hotels";
 import { liteApiConfig, liteFetch } from "./client";
 import { toHotelResults } from "./mappers";
-import type { LitePlacesResponse, LiteRatesResponse } from "./types";
-
-/** Resolve a region to a LiteAPI placeId. Cached for a day: places are static data. */
-export async function findPlaceId(query: string): Promise<string | undefined> {
-  const res = await liteFetch<LitePlacesResponse>("/data/places", {
-    operation: "places.search",
-    query: { textQuery: query },
-    revalidate: 86_400,
-  });
-  return res.data?.[0]?.placeId;
-}
+import type { LiteRatesResponse } from "./types";
 
 export type RegionSearchInput = {
   region: Region;
@@ -22,27 +13,26 @@ export type RegionSearchInput = {
   /** One entry per room. */
   occupancies: { adults: number }[];
   nights: number;
-  limit?: number;
 };
 
-/** Live availability + cheapest rate per hotel in a region, with hotel content. */
+/**
+ * Live availability + cheapest rate for the curated hotels in a region.
+ * Every curated hotel is returned: those without a rate for the dates come last, unpriced.
+ */
 export async function searchRegionHotels(input: RegionSearchInput): Promise<HotelSearchResult> {
   const { guestNationality, currency, isSandbox } = liteApiConfig();
-  const placeId = await findPlaceId(input.region.placeQuery).catch(() => undefined);
-  const location = placeId
-    ? { placeId }
-    : {
-        latitude: input.region.fallback.latitude,
-        longitude: input.region.fallback.longitude,
-        radius: input.region.fallback.radiusMeters,
-      };
-
+  const curated = curatedForRegion(input.region.slug);
+  const hotelIds = curated.flatMap((h) => h.liteapiIds);
   const started = Date.now();
+  if (!hotelIds.length) {
+    return { hotels: [], sandbox: isSandbox, meta: { supplierHotelsWithRates: 0, supplierHotelRecords: 0, latencyMs: 0 } };
+  }
+
   const res = await liteFetch<LiteRatesResponse>("/hotels/rates", {
     operation: "hotels.rates.search",
     method: "POST",
     body: {
-      ...location,
+      hotelIds,
       checkin: input.checkin,
       checkout: input.checkout,
       occupancies: input.occupancies,
@@ -50,14 +40,27 @@ export async function searchRegionHotels(input: RegionSearchInput): Promise<Hote
       guestNationality,
       maxRatesPerHotel: 1,
       includeHotelData: true,
-      limit: input.limit ?? 30,
       timeout: 10,
     },
     timeoutMs: 25_000,
   });
 
+  // One card per curated hotel: keep the cheapest of any duplicate supplier records.
+  const byHotel = new Map<string, HotelResult>();
+  for (const r of toHotelResults(res.data, res.hotels, input.nights)) {
+    const c = findCurated(r.supplierHotelId);
+    if (!c || byHotel.has(c.name)) continue; // results are cheapest first
+    byHotel.set(c.name, { ...r, name: c.name, city: r.city ?? c.town, curated: c });
+  }
+  const hotels = [...byHotel.values()];
+  for (const c of curated) {
+    if (!byHotel.has(c.name)) {
+      hotels.push({ supplier: "liteapi", supplierHotelId: c.liteapiIds[0], name: c.name, city: c.town, curated: c });
+    }
+  }
+
   return {
-    hotels: toHotelResults(res.data, res.hotels, input.nights),
+    hotels,
     sandbox: res.sandbox ?? isSandbox,
     meta: {
       supplierHotelsWithRates: res.data?.length ?? 0,

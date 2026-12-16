@@ -33,7 +33,7 @@ async function Search({ searchParams }: Pick<PageProps<"/search">, "searchParams
 
   // One supplier call, shared by the reply and the grid so each can stream when ready.
   const outcome: Promise<Outcome> = !region
-    ? Promise.resolve({ ok: false, title: "Unknown region", message: "Only Tuscany is available in this build." })
+    ? Promise.resolve({ ok: false, title: "Unknown region", message: "That region isn't on the list yet." })
     : !parsed.ok
       ? Promise.resolve({ ok: false, title: "Check your search", message: parsed.error })
       : run(region, q);
@@ -81,17 +81,17 @@ async function Reply({ outcome, q, region }: { outcome: Promise<Outcome>; q: Par
   if (!o.ok) return <AssistantMessage><p className="font-medium">{o.title}</p><p>{o.message}</p></AssistantMessage>;
   const { hotels, sandbox, meta } = o.result;
   const priced = hotels.filter((h) => h.cheapest).length;
-  if (priced === 0) return <AssistantMessage><p>I couldn&apos;t find any available stays in {region?.name} for those dates. Try moving the dates a little.</p></AssistantMessage>;
+  if (priced === 0) return <AssistantMessage><p>None of my {hotels.length} hand-picked stays in {region?.name} has rooms for those dates. Try moving the dates a little.</p></AssistantMessage>;
   return (
     <AssistantMessage meta={`${sandbox ? "Sandbox data · " : ""}${meta.latencyMs} ms`}>
       <p>
-        I found <strong className="font-medium">{priced} stays</strong> in {region?.name} with live rates for {q.nights} night{q.nights > 1 ? "s" : ""}.
+        {priced} of my {hotels.length} hand-picked stays in {region?.name} {priced === 1 ? "has" : "have"} live rates for {q.nights} night{q.nights > 1 ? "s" : ""}.
       </p>
       <p>
         {q.cars === 1
           ? `Prices are for one room for ${q.adults}.`
           : `You'll need ${q.cars} rooms, one per car (${q.occupancies.map((r) => r.adults).join(" + ")} adults). Prices cover all ${q.cars} rooms.`}{" "}
-        Cheapest first. Where a hotel supplied one, I&apos;ve led with a terrace, garden or outside shot.
+        Cheapest first, with parking and nearby roads on each card.
       </p>
     </AssistantMessage>
   );
