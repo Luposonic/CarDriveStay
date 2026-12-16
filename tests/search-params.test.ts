@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultDates, parseSearch } from "@/lib/search-params";
+import { defaultDates, parseSearch, splitOccupancies } from "@/lib/search-params";
 
 const today = new Date("2026-12-16T09:00:00Z");
 
@@ -12,7 +12,20 @@ describe("parseSearch", () => {
   });
   it("accepts valid input and counts nights", () => {
     const r = parseSearch({ checkin: "2027-05-01", checkout: "2027-05-04", adults: "3" }, today);
-    expect(r).toEqual({ ok: true, value: { checkin: "2027-05-01", checkout: "2027-05-04", adults: 3, nights: 3 } });
+    expect(r).toEqual({
+      ok: true,
+      value: { checkin: "2027-05-01", checkout: "2027-05-04", adults: 3, cars: 1, nights: 3, occupancies: [{ adults: 3 }] },
+    });
+  });
+  it("gives each car its own room", () => {
+    const r = parseSearch({ checkin: "2027-05-01", checkout: "2027-05-03", adults: "5", cars: "2" }, today);
+    expect(r.ok).toBe(true);
+    expect(r.value.occupancies).toEqual([{ adults: 3 }, { adults: 2 }]);
+  });
+  it("splits adults evenly, larger rooms first", () => {
+    expect(splitOccupancies(2, 1)).toEqual([{ adults: 2 }]);
+    expect(splitOccupancies(6, 3)).toEqual([{ adults: 2 }, { adults: 2 }, { adults: 2 }]);
+    expect(splitOccupancies(7, 3)).toEqual([{ adults: 3 }, { adults: 2 }, { adults: 2 }]);
   });
   it.each([
     [{ checkin: "2026-12-01", checkout: "2026-12-03" }, "past"],
@@ -20,6 +33,9 @@ describe("parseSearch", () => {
     [{ checkin: "05/01/2027", checkout: "2027-05-04" }, "YYYY-MM-DD"],
     [{ checkin: "2027-05-01", checkout: "2027-05-03", adults: "0" }, "Adults"],
     [{ checkin: "2027-05-01", checkout: "2027-07-01" }, "30 nights"],
+    [{ checkin: "2027-05-01", checkout: "2027-05-03", adults: "2", cars: "3" }, "can't exceed adults"],
+    [{ checkin: "2027-05-01", checkout: "2027-05-03", adults: "2", cars: "0" }, "Cars"],
+    [{ checkin: "2027-05-01", checkout: "2027-05-03", adults: "9", cars: "2" }, "Add another car"],
   ])("rejects %o", (params, msg) => {
     const r = parseSearch(params, today);
     expect(r.ok).toBe(false);

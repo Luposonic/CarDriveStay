@@ -19,7 +19,8 @@ export type RegionSearchInput = {
   region: Region;
   checkin: string; // YYYY-MM-DD
   checkout: string; // YYYY-MM-DD
-  adults: number;
+  /** One entry per room. */
+  occupancies: { adults: number }[];
   nights: number;
   limit?: number;
 };
@@ -44,7 +45,7 @@ export async function searchRegionHotels(input: RegionSearchInput): Promise<Hote
       ...location,
       checkin: input.checkin,
       checkout: input.checkout,
-      occupancies: [{ adults: input.adults }],
+      occupancies: input.occupancies,
       currency,
       guestNationality,
       maxRatesPerHotel: 1,

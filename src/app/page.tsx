@@ -1,25 +1,31 @@
 import { Suspense } from "react";
 import { io } from "next/cache";
 import { SearchForm } from "@/components/SearchForm";
+import { HeroGallery } from "@/components/HeroGallery";
 import { defaultDates } from "@/lib/search-params";
 
 export default function Home() {
   return (
-    <div className="mx-auto max-w-6xl px-6 py-20">
-      <p className="text-xs uppercase tracking-[0.2em] text-stone-500">Tuscany first</p>
-      <h1 className="mt-4 max-w-3xl font-serif text-5xl leading-tight tracking-tight">
-        Find somewhere worth driving to.
-      </h1>
-      <p className="mt-6 max-w-2xl text-lg text-stone-600">
-        Places to stay chosen for the setting, the parking and the roads nearby. This early build searches live
-        availability and rates across Tuscany.
-      </p>
-      <div className="mt-12 border border-stone-200 bg-white p-6">
-        <Suspense fallback={<div className="h-16" />}>
-          <DatedSearchForm />
-        </Suspense>
+    <section className="mx-auto grid min-h-[calc(100svh-8.5rem)] max-w-6xl items-center gap-12 px-6 py-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-16 lg:py-10">
+      <div className="max-w-xl">
+        <p className="text-xs uppercase tracking-[0.2em] text-stone-500">Stays for people who drive</p>
+        <h1 className="mt-4 font-serif text-5xl leading-[1.05] tracking-tight sm:text-6xl">
+          Find somewhere worth driving to.
+        </h1>
+        <p className="mt-5 text-lg text-stone-600">
+          Hotels picked for the setting, safe parking and the roads nearby. Bring the whole club: one room per car.
+        </p>
+        <div className="mt-8">
+          <Suspense fallback={<div className="h-[300px] rounded-[28px] border border-stone-200 bg-white" />}>
+            <DatedSearchForm />
+          </Suspense>
+        </div>
+        <p className="mt-4 pl-3 text-xs text-stone-500">Tuscany is live now – Dolomites and Provence next.</p>
       </div>
-    </div>
+      <div className="h-full lg:max-h-[760px] lg:min-h-[560px]">
+        <HeroGallery />
+      </div>
+    </section>
   );
 }
 
@@ -27,5 +33,5 @@ export default function Home() {
 async function DatedSearchForm() {
   await io();
   const { checkin, checkout } = defaultDates();
-  return <SearchForm checkin={checkin} checkout={checkout} adults={2} />;
+  return <SearchForm checkin={checkin} checkout={checkout} adults={2} cars={1} />;
 }

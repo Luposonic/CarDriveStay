@@ -27,11 +27,11 @@ async function Rates({ params, searchParams }: PageProps<"/stays/[hotelId]">) {
   await io(); // parseSearch reads today's date: render per request
   const parsed = parseSearch(sp);
   if (!parsed.ok) return <p className="text-sm text-red-700">{parsed.error}</p>;
-  const { checkin, checkout, adults, nights } = parsed.value;
+  const { checkin, checkout, adults, cars, nights, occupancies } = parsed.value;
 
   let offers;
   try {
-    offers = await getHotelRates({ hotelId, checkin, checkout, occupancies: [{ adults }] });
+    offers = await getHotelRates({ hotelId, checkin, checkout, occupancies });
   } catch (e) {
     if (!(e instanceof LiteApiError)) console.error(e);
     return <p className="text-sm text-red-700">We couldn&apos;t reach the hotel supplier just now. Please try again.</p>;
@@ -41,7 +41,7 @@ async function Rates({ params, searchParams }: PageProps<"/stays/[hotelId]">) {
     <>
       <h1 className="font-serif text-3xl">{name}</h1>
       <p className="mt-1 text-sm text-stone-500">
-        {checkin} to {checkout} · {nights} night{nights > 1 ? "s" : ""} · {adults} adult{adults > 1 ? "s" : ""} · one room · live LiteAPI rates
+        {checkin} to {checkout} · {nights} night{nights > 1 ? "s" : ""} · {adults} adult{adults > 1 ? "s" : ""} · {cars === 1 ? "one room" : `${cars} rooms, one per car`} · live LiteAPI rates
       </p>
       {offers.length === 0 ? (
         <p className="mt-8 text-sm text-stone-600">No rooms are available for these dates.</p>
@@ -64,7 +64,7 @@ async function Rates({ params, searchParams }: PageProps<"/stays/[hotelId]">) {
                 <p className="text-xl">{money(o.total)}</p>
                 <SelectRateButton
                   hotelId={hotelId} hotelName={name} offerId={o.offerId}
-                  checkin={checkin} checkout={checkout} adults={adults}
+                  checkin={checkin} checkout={checkout} occupancies={occupancies}
                   shown={{ total: o.total, roomName: o.roomName, boardName: o.boardName, cancellation: describeCancellation(o) }}
                 />
               </div>

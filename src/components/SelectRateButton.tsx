@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 export function SelectRateButton(props: {
-  hotelId: string; hotelName: string; offerId: string; checkin: string; checkout: string; adults: number;
+  hotelId: string; hotelName: string; offerId: string; checkin: string; checkout: string; occupancies: { adults: number }[];
   shown: { total: { amount: number; currency: string }; roomName: string; boardName?: string; cancellation: string };
 }) {
   const router = useRouter();
@@ -16,7 +16,7 @@ export function SelectRateButton(props: {
     const res = await fetch("/api/bookings", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ...props, occupancies: [{ adults: props.adults }] }),
+      body: JSON.stringify(props),
     });
     const body = await res.json();
     if (!res.ok) {

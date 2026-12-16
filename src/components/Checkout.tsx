@@ -60,7 +60,7 @@ export function Checkout({ id }: { id: string }) {
     const res = await fetch(`/api/bookings/${id}/pay`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ holder, guests: [{ occupancyNumber: 1, ...holder }] }),
+      body: JSON.stringify({ holder, guests: step.booking.occupancies.map((_, i) => ({ occupancyNumber: i + 1, ...holder })) }),
     });
     const body = await res.json();
     if (!res.ok) return setStep({ kind: "error", message: body.error });
