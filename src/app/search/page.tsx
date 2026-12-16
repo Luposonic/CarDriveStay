@@ -57,7 +57,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {result.hotels.map((h) => (
-              <HotelCard key={h.supplierHotelId} hotel={h} nights={nights} />
+              <HotelCard key={h.supplierHotelId} hotel={h} nights={nights} checkin={checkin} checkout={checkout} adults={adults} />
             ))}
           </div>
         )}

@@ -48,3 +48,9 @@ The UI only consumes `src/domain` types, never raw supplier payloads. Every Lite
 latency) and never logs the key or request bodies.
 
 See `BUILD_LOG.md` for decisions, guesses and open questions.
+
+## Booking flow (sandbox)
+
+Search → "See rooms" → Select a rate → lead guest → Nuitee payment form → confirmation.
+Only sandbox keys are accepted for payment. Test card: `4242 4242 4242 4242`, any future expiry, any CVC.
+Booking records are JSON files under `.data/bookings` (override with `BOOKING_STORE_DIR`).

@@ -7,6 +7,8 @@ import "server-only";
  */
 
 const DEFAULT_BASE_URL = "https://api.liteapi.travel/v3.0";
+/** Prebook, book and booking retrieval live on a separate host. */
+const DEFAULT_BOOK_BASE_URL = "https://book.liteapi.travel/v3.0";
 
 export class LiteApiError extends Error {
   constructor(
@@ -17,6 +19,12 @@ export class LiteApiError extends Error {
   ) {
     super(message);
     this.name = "LiteApiError";
+  }
+
+  /** LiteAPI's own error code from `{ error: { code } }`, when present. */
+  get code(): number | string | undefined {
+    const d = this.detail as { code?: number | string } | undefined;
+    return d && typeof d === "object" ? d.code : undefined;
   }
 }
 
@@ -31,6 +39,7 @@ export function liteApiConfig() {
   return {
     apiKey,
     baseUrl: process.env.LITEAPI_BASE_URL || DEFAULT_BASE_URL,
+    bookBaseUrl: process.env.LITEAPI_BOOK_BASE_URL || DEFAULT_BOOK_BASE_URL,
     isSandbox: apiKey.startsWith("sand_") || apiKey.startsWith("sandbox_"),
     guestNationality: process.env.LITEAPI_GUEST_NATIONALITY || "GB",
     currency: process.env.LITEAPI_CURRENCY || "EUR",
@@ -39,6 +48,8 @@ export function liteApiConfig() {
 
 type LiteFetchOptions = {
   operation: string;
+  /** "book" targets book.liteapi.travel (prebook, book, bookings). Default "api". */
+  host?: "api" | "book";
   method?: "GET" | "POST";
   query?: Record<string, string | number | undefined>;
   body?: unknown;
@@ -49,8 +60,8 @@ type LiteFetchOptions = {
 };
 
 export async function liteFetch<T>(path: string, opts: LiteFetchOptions): Promise<T> {
-  const { apiKey, baseUrl } = liteApiConfig();
-  const url = new URL(baseUrl + path);
+  const { apiKey, baseUrl, bookBaseUrl } = liteApiConfig();
+  const url = new URL((opts.host === "book" ? bookBaseUrl : baseUrl) + path);
   for (const [k, v] of Object.entries(opts.query ?? {})) {
     if (v !== undefined) url.searchParams.set(k, String(v));
   }
