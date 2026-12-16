@@ -1,0 +1,123 @@
+import "server-only";
+
+/**
+ * Thin, inspectable LiteAPI (Nuitee) HTTP client.
+ * All supplier calls go through liteFetch so auth, timing and logging live in one place.
+ * Docs: https://docs.liteapi.travel (redirects to docs.nuitee.com)
+ */
+
+const DEFAULT_BASE_URL = "https://api.liteapi.travel/v3.0";
+
+export class LiteApiError extends Error {
+  constructor(
+    message: string,
+    public readonly operation: string,
+    public readonly status?: number,
+    public readonly detail?: unknown,
+  ) {
+    super(message);
+    this.name = "LiteApiError";
+  }
+}
+
+export function liteApiConfig() {
+  const apiKey = process.env.LITEAPI_API_KEY;
+  if (!apiKey) {
+    throw new LiteApiError(
+      "LITEAPI_API_KEY is not set. Copy .env.example to .env.local and add your sandbox key.",
+      "config",
+    );
+  }
+  return {
+    apiKey,
+    baseUrl: process.env.LITEAPI_BASE_URL || DEFAULT_BASE_URL,
+    isSandbox: apiKey.startsWith("sand_") || apiKey.startsWith("sandbox_"),
+    guestNationality: process.env.LITEAPI_GUEST_NATIONALITY || "GB",
+    currency: process.env.LITEAPI_CURRENCY || "EUR",
+  };
+}
+
+type LiteFetchOptions = {
+  operation: string;
+  method?: "GET" | "POST";
+  query?: Record<string, string | number | undefined>;
+  body?: unknown;
+  /** Next.js data cache lifetime in seconds. Omit for no caching (live rates). */
+  revalidate?: number;
+  /** Network timeout in ms for our side of the call. */
+  timeoutMs?: number;
+};
+
+export async function liteFetch<T>(path: string, opts: LiteFetchOptions): Promise<T> {
+  const { apiKey, baseUrl } = liteApiConfig();
+  const url = new URL(baseUrl + path);
+  for (const [k, v] of Object.entries(opts.query ?? {})) {
+    if (v !== undefined) url.searchParams.set(k, String(v));
+  }
+
+  const started = Date.now();
+  let status: number | undefined;
+  try {
+    const res = await fetch(url, {
+      method: opts.method ?? "GET",
+      headers: {
+        "X-API-Key": apiKey,
+        accept: "application/json",
+        ...(opts.body ? { "content-type": "application/json" } : {}),
+      },
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+      signal: AbortSignal.timeout(opts.timeoutMs ?? 20_000),
+      ...(opts.revalidate ? { next: { revalidate: opts.revalidate } } : { cache: "no-store" as const }),
+    });
+    status = res.status;
+    const text = await res.text();
+    const json = text ? safeJson(text) : undefined;
+
+    if (!res.ok) {
+      throw new LiteApiError(
+        `LiteAPI ${opts.operation} failed with HTTP ${res.status}`,
+        opts.operation,
+        res.status,
+        sanitiseError(json ?? text),
+      );
+    }
+    return json as T;
+  } catch (err) {
+    if (err instanceof LiteApiError) throw err;
+    throw new LiteApiError(
+      `LiteAPI ${opts.operation} request error: ${(err as Error).message}`,
+      opts.operation,
+      status,
+    );
+  } finally {
+    // Structured log line: operation, status, latency. Never log the key or request bodies.
+    console.info(
+      JSON.stringify({
+        at: new Date().toISOString(),
+        provider: "liteapi",
+        operation: opts.operation,
+        method: opts.method ?? "GET",
+        path,
+        status: status ?? "network_error",
+        ms: Date.now() - started,
+      }),
+    );
+  }
+}
+
+function safeJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return text;
+  }
+}
+
+function sanitiseError(payload: unknown): unknown {
+  // LiteAPI errors look like { error: { code, message } }. Keep only that.
+  if (payload && typeof payload === "object" && "error" in payload) {
+    const e = (payload as { error: { code?: unknown; message?: unknown } }).error;
+    return { code: e?.code, message: e?.message };
+  }
+  return typeof payload === "string" ? payload.slice(0, 300) : undefined;
+}

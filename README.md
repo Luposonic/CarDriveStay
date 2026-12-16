@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Motoring Stays
 
-## Getting Started
+Proof of concept: accommodation for driving trips, built on LiteAPI (Nuitee).
+Milestone 1 is a live hotel search for Tuscany with a results page.
 
-First, run the development server:
+## Run locally
+
+Requires Node 20.9+ (built with Node 22).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # then add your LiteAPI sandbox key
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Get a sandbox key at https://dashboard.liteapi.travel/apikeys/ (sandbox keys start with `sand_`).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Environment
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable | Required | Notes |
+| --- | --- | --- |
+| `LITEAPI_API_KEY` | yes | Server-side only. Never prefix with `NEXT_PUBLIC_`. |
+| `LITEAPI_BASE_URL` | no | Defaults to `https://api.liteapi.travel/v3.0`. |
+| `LITEAPI_GUEST_NATIONALITY` | no | ISO-2, sent with rate searches. Defaults to `GB`. |
+| `LITEAPI_CURRENCY` | no | Defaults to `EUR`. |
 
-## Learn More
+## Scripts
 
-To learn more about Next.js, take a look at the following resources:
+- `npm run dev` / `npm run build` / `npm start`
+- `npm test` – unit tests (Vitest) for search-input validation and supplier mapping
+- `npm run typecheck` – generates Next route types, then `tsc --noEmit`
+- `npm run lint`
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Layout
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+src/
+  providers/liteapi/   all LiteAPI code: client (auth, timing, logs), raw types, mappers, hotel search
+  domain/              the app's own normalised types and region config
+  lib/                 pure helpers (search param parsing)
+  components/          SearchForm, HotelCard
+  app/                 / (home + search form), /search (live results)
+tests/                 Vitest unit tests
+```
 
-## Deploy on Vercel
+The UI only consumes `src/domain` types, never raw supplier payloads. Every LiteAPI call goes through
+`liteFetch` in `src/providers/liteapi/client.ts`, which logs one JSON line per call (operation, status,
+latency) and never logs the key or request bodies.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See `BUILD_LOG.md` for decisions, guesses and open questions.
