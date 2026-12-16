@@ -20,9 +20,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
               </span>
               <span className="whitespace-nowrap font-serif text-lg tracking-tight">Car Drive Stay</span>
             </Link>
-            <span className="rounded-full border border-stone-200 bg-white px-3 py-1 text-[11px] text-stone-500">
+            <div className="flex items-center gap-3">
+            <Link href="/plan" className="rounded-full bg-stone-900 px-3 py-1 text-xs text-white hover:bg-stone-700">Plan a tour</Link>
+            <span className="hidden rounded-full border border-stone-200 bg-white px-3 py-1 text-[11px] text-stone-500 sm:inline">
               Proof of concept<span className="hidden sm:inline"> · live rates from LiteAPI (Nuitee)</span>
             </span>
+            </div>
           </div>
         </header>
         <main className="flex-1">{children}</main>
