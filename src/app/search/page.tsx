@@ -17,7 +17,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   // parseSearch reads today's date, so it must run per request, not in the prerendered shell.
   await io();
   const parsed = parseSearch(params);
-  const { checkin, checkout, adults, nights } = parsed.value;
+  const { checkin, checkout, adults, cars, nights, occupancies } = parsed.value;
 
   let error: { title: string; message: string } | undefined;
   let result: HotelSearchResult | undefined;
@@ -27,7 +27,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
     error = { title: "Check your search", message: parsed.error };
   } else {
     try {
-      result = await searchRegionHotels({ region, checkin, checkout, adults, nights });
+      result = await searchRegionHotels({ region, checkin, checkout, occupancies, nights });
     } catch (err) {
       if (!(err instanceof LiteApiError)) console.error(err);
       error = {
@@ -51,8 +51,8 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
             {result.hotels.length} stays in {region.name}
           </h1>
           <p className="text-xs text-stone-500">
-            {result.sandbox ? "Sandbox data · " : ""}Live rates · {nights} night{nights > 1 ? "s" : ""}, {adults} adult
-            {adults > 1 ? "s" : ""} · {result.meta.latencyMs} ms
+            {result.sandbox ? "Sandbox data · " : ""}Live rates · {nights} night{nights > 1 ? "s" : ""} · {adults} adult
+            {adults > 1 ? "s" : ""} · {cars} car{cars > 1 ? "s" : ""}, {cars} room{cars > 1 ? "s" : ""} · {result.meta.latencyMs} ms
           </p>
         </div>
         {result.hotels.length === 0 ? (
@@ -60,7 +60,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
         ) : (
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {result.hotels.map((h) => (
-              <HotelCard key={h.supplierHotelId} hotel={h} nights={nights} checkin={checkin} checkout={checkout} adults={adults} />
+              <HotelCard key={h.supplierHotelId} hotel={h} nights={nights} checkin={checkin} checkout={checkout} adults={adults} cars={cars} />
             ))}
           </div>
         )}
@@ -70,8 +70,8 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-10">
-      <div className="mb-10 border border-stone-200 bg-white p-6">
-        <SearchForm checkin={checkin} checkout={checkout} adults={adults} />
+      <div className="mb-10">
+        <SearchForm checkin={checkin} checkout={checkout} adults={adults} cars={cars} region={regionSlug} compact />
       </div>
       {body}
     </div>

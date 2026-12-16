@@ -1,26 +1,36 @@
 import type { HotelResult, CheapestOffer } from "@/domain/hotel";
 import type { LiteHotelRates, LiteHotelSummary, LiteRoomType } from "./types";
 
-/** Pick the cheapest rate across all room types for a hotel. */
+/**
+ * Pick the cheapest offer across room types for a hotel.
+ * A room type is one bookable offer; with several occupancies (one room per car) its rates[] holds
+ * one rate per room, so the offer total is offerRetailRate, or the sum of its rates if that is missing.
+ */
 export function cheapestOffer(roomTypes: LiteRoomType[] | undefined, nights: number): CheapestOffer | undefined {
   let best: CheapestOffer | undefined;
   for (const rt of roomTypes ?? []) {
-    for (const rate of rt.rates ?? []) {
-      const total = rate.retailRate?.total?.[0] ?? rt.offerRetailRate;
-      if (!total || typeof total.amount !== "number") continue;
-      if (best && best.total.amount <= total.amount) continue;
-      const tag = rate.cancellationPolicies?.refundableTag;
-      best = {
-        roomName: rate.name ?? rt.name ?? "Room",
-        boardName: rate.boardName,
-        total: { amount: total.amount, currency: total.currency },
-        perNight: { amount: round2(total.amount / Math.max(nights, 1)), currency: total.currency },
-        refundable: tag === "RFN" ? true : tag === "NRFN" ? false : "unknown",
-        supplierOfferId: rt.offerId,
-      };
-    }
+    const rates = rt.rates ?? [];
+    const total = rt.offerRetailRate ?? sumRates(rates);
+    if (!total || typeof total.amount !== "number") continue;
+    if (best && best.total.amount <= total.amount) continue;
+    const tags = rates.map((r) => r.cancellationPolicies?.refundableTag);
+    const first = rates[0];
+    best = {
+      roomName: rates.map((r) => r.name).filter(Boolean).join(" + ") || rt.name || "Room",
+      boardName: first?.boardName,
+      total: { amount: total.amount, currency: total.currency },
+      perNight: { amount: round2(total.amount / Math.max(nights, 1)), currency: total.currency },
+      refundable: tags.length && tags.every((t) => t === "RFN") ? true : tags.some((t) => t === "NRFN") ? false : "unknown",
+      supplierOfferId: rt.offerId,
+    };
   }
   return best;
+}
+
+function sumRates(rates: NonNullable<LiteRoomType["rates"]>): { amount: number; currency: string } | undefined {
+  const totals = rates.map((r) => r.retailRate?.total?.[0]);
+  if (!totals.length || totals.some((t) => !t || typeof t.amount !== "number")) return undefined;
+  return { amount: round2(totals.reduce((n, t) => n + t!.amount, 0)), currency: totals[0]!.currency };
 }
 
 /**

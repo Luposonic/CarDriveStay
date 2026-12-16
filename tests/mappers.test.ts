@@ -24,6 +24,16 @@ describe("cheapestOffer", () => {
       supplierOfferId: "offer-b",
     });
   });
+  it("sums one rate per room for multi-room offers", () => {
+    const twoRooms = [{
+      offerId: "offer-c",
+      rates: [
+        { name: "Double", retailRate: { total: [{ amount: 200, currency: "EUR" }] }, cancellationPolicies: { refundableTag: "RFN" } },
+        { name: "Twin", retailRate: { total: [{ amount: 180, currency: "EUR" }] }, cancellationPolicies: { refundableTag: "RFN" } },
+      ],
+    }];
+    expect(cheapestOffer(twoRooms, 2)).toMatchObject({ roomName: "Double + Twin", total: { amount: 380 }, refundable: true });
+  });
   it("returns undefined with no priced rates", () => {
     expect(cheapestOffer([{ rates: [{}] }], 2)).toBeUndefined();
   });

@@ -4,10 +4,10 @@ function money(m: { amount: number; currency: string }) {
   return new Intl.NumberFormat("en-GB", { style: "currency", currency: m.currency, maximumFractionDigits: 0 }).format(m.amount);
 }
 
-export function HotelCard({ hotel, nights, checkin, checkout, adults }: {
-  hotel: HotelResult; nights: number; checkin: string; checkout: string; adults: number;
+export function HotelCard({ hotel, nights, checkin, checkout, adults, cars }: {
+  hotel: HotelResult; nights: number; checkin: string; checkout: string; adults: number; cars: number;
 }) {
-  const roomsHref = `/stays/${encodeURIComponent(hotel.supplierHotelId)}?${new URLSearchParams({ checkin, checkout, adults: String(adults), name: hotel.name })}`;
+  const roomsHref = `/stays/${encodeURIComponent(hotel.supplierHotelId)}?${new URLSearchParams({ checkin, checkout, adults: String(adults), cars: String(cars), name: hotel.name })}`;
   const offer = hotel.cheapest;
   return (
     <article className="flex flex-col border border-stone-200 bg-white">
