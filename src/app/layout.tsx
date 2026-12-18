@@ -5,7 +5,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Car Drive Stay",
-  description: "Find somewhere worth driving to.",
+  description: "Hotel booking for car clubs and enthusiast drivers: hand-picked stays with secure parking and great roads nearby.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
