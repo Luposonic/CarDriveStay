@@ -1,6 +1,7 @@
 import "server-only";
 import { cacheLife } from "next/cache";
 import { liteFetch, LiteApiError } from "./client";
+import { phoneNumber, postalAddress } from "@/lib/format";
 import { rankPhotos, type PhotoKind } from "@/domain/photos";
 
 type LiteHotelDetail = {
@@ -9,6 +10,10 @@ type LiteHotelDetail = {
     name?: string;
     main_photo?: string;
     parking?: string;
+    address?: string;
+    zip?: string;
+    city?: string;
+    phone?: string;
     hotelImages?: { url?: string; urlHd?: string; caption?: string; defaultImage?: boolean }[];
   };
 };
@@ -19,6 +24,9 @@ export type HotelContent = {
   hasOutdoorPhoto: boolean;
   /** LiteAPI's parking summary, e.g. "FREE" or "PAID". */
   parking?: string;
+  address?: string;
+  /** Many hotels have none on record. */
+  phone?: string;
 };
 
 // LiteAPI returns 429 if we fan out too hard, so detail calls share a small queue.
@@ -60,7 +68,7 @@ export async function getHotelContent(hotelId: string): Promise<HotelContent | u
       .map((i) => ({ url: i.urlHd || i.url || "", caption: i.caption, isDefault: i.defaultImage }))
       .filter((i) => i.url);
     const ranked = rankPhotos(images).slice(0, 6).map(({ url, caption, kind }) => ({ url, caption, kind }));
-    return { photos: ranked, hasOutdoorPhoto: ranked[0]?.kind === "outdoor", parking: res.data?.parking || undefined };
+    return { photos: ranked, hasOutdoorPhoto: ranked[0]?.kind === "outdoor", parking: res.data?.parking || undefined, address: postalAddress(res.data ?? {}), phone: phoneNumber(res.data?.phone) };
   } catch (e) {
     console.error("[content] hotel detail failed", hotelId, e instanceof Error ? e.message : e);
     return undefined;

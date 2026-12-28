@@ -4,22 +4,21 @@ import Link from "next/link";
 import { HotelPhoto } from "@/components/HotelPhoto";
 import { dateRange } from "@/components/Chat";
 import type { Leg } from "@/components/planner/map-hooks";
-import { searchHref, stayKey, tourDays, type TourDay, type TourStay, type Trip } from "@/domain/basket";
+import { stayKey, tourDays, type TourDay, type TourStay } from "@/domain/basket";
 import { findCurated } from "@/domain/curated-hotels";
 import { hotelPageFor } from "@/domain/hotel-pages";
 import { nightsBetween } from "@/domain/tour";
 import { formatDay, hm, money } from "@/lib/format";
+import { ContactLine, type Contact } from "./ContactLine";
 
 type Props = {
   stays: TourStay[];
-  trip: Trip;
   /** Drive from each stay to the next. Null when routing failed; undefined when a stay isn't on the map. */
   legs: Leg[] | null | undefined;
-  gone: string[];
-  onRemove: (s: TourStay) => void;
+  contactFor: (s: TourStay) => Contact | undefined;
 };
 
-/** The tour day by day: tabs across the top, then each day's drive, hotel and roads down a dashed line. */
+/** The booked tour as a day-by-day itinerary: tabs across the top, then each day's drive, hotel and roads down a dashed line. */
 export function Timeline(p: Props) {
   const days = tourDays(p.stays);
   const root = useRef<HTMLDivElement>(null);
@@ -80,7 +79,7 @@ function dayTitle(d: TourDay, last: boolean) {
   return "No hotel tonight";
 }
 
-function Day({ d, last, stays, trip, legs, gone, onRemove }: { d: TourDay; last: boolean } & Props) {
+function Day({ d, last, stays, legs, contactFor }: { d: TourDay; last: boolean } & Props) {
   const at = d.staying[0];
   // One nearby road for each full day at a hotel, in the order we list them.
   const road = at && !d.arriving.length ? hotelPageFor(at.hotelId)?.page.roads[nightsBetween(at.checkin, d.date) - 1] : undefined;
@@ -104,7 +103,7 @@ function Day({ d, last, stays, trip, legs, gone, onRemove }: { d: TourDay; last:
                 <p className="mt-0.5 text-sm text-ink/70">{leg ? `About ${hm(leg.minutes)} · ${leg.km} km` : legs?.length === 0 ? "Working out the drive…" : "Drive time unavailable"}</p>
               </Item>
             )}
-            <StayCard stay={s} trip={trip} n={i + 1} gone={gone.includes(stayKey(s))} onRemove={() => onRemove(s)} />
+            <StayCard stay={s} n={i + 1} contact={contactFor(s)} />
           </div>
         );
       })}
@@ -121,7 +120,7 @@ function Day({ d, last, stays, trip, legs, gone, onRemove }: { d: TourDay; last:
   );
 }
 
-function StayCard({ stay: s, trip, n, gone, onRemove }: { stay: TourStay; trip: Trip; n: number; gone: boolean; onRemove: () => void }) {
+function StayCard({ stay: s, n, contact }: { stay: TourStay; n: number; contact?: Contact }) {
   const photo = hotelPageFor(s.hotelId)?.page.photos[0];
   const nights = nightsBetween(s.checkin, s.checkout);
   return (
@@ -140,17 +139,8 @@ function StayCard({ stay: s, trip, n, gone, onRemove }: { stay: TourStay; trip: 
           <h4 className="mt-0.5 font-serif text-xl leading-snug">{s.hotelName}</h4>
           <p className="mt-1 text-sm text-ink/80">{dateRange(s.checkin, s.checkout)}{s.cars > 1 ? ` · ${s.cars} rooms` : ""}</p>
           <p className="mt-0.5 text-sm text-ink/70">{[s.roomName, s.boardName, s.cancellation].filter(Boolean).join(" · ")}</p>
-          {gone && <p className="mt-1 text-sm text-oxblood">This room is no longer available.</p>}
-          <div className="mt-2.5 flex gap-5 text-sm">
-            {s.booked ? (
-              <Link href={`/confirmation/${s.bookingId}`} className="text-oxblood underline underline-offset-4">Booked: see confirmation</Link>
-            ) : (
-              <>
-                <Link href={searchHref(trip, s)} className="underline decoration-line underline-offset-4 hover:text-oxblood">Change room or nights</Link>
-                <button type="button" onClick={onRemove} aria-label={`Remove ${s.hotelName}`} className="cursor-pointer underline decoration-line underline-offset-4 hover:text-oxblood">Remove</button>
-              </>
-            )}
-          </div>
+          <ContactLine contact={contact} />
+          {s.bookingId && <Link href={`/confirmation/${s.bookingId}`} className="mt-2.5 inline-block text-sm text-oxblood underline underline-offset-4">Booked: see confirmation</Link>}
         </div>
       </div>
     </Item>

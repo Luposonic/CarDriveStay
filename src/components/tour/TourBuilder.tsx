@@ -1,18 +1,24 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { dateRange } from "@/components/Chat";
+import { HotelPhoto } from "@/components/HotelPhoto";
 import { RouteMap, type Leg } from "@/components/planner/RouteMap";
 import { basketTotal, findClash, nextStop, searchHref, stayKey, totalNights, tripSpan, type TourStay } from "@/domain/basket";
+import { hotelPageFor } from "@/domain/hotel-pages";
 import { addDays, nightsBetween, primaryId, type TourHotel } from "@/domain/tour";
 import { formatDay, hm, money } from "@/lib/format";
 import { CheckoutButton } from "./CheckoutButton";
+import { ContactLine, type Contact } from "./ContactLine";
 import { tripFor, updateTour, useTour } from "./store";
 import { Timeline } from "./Timeline";
 
-/** The review before checkout: the tour as a timeline beside its route, then nights and cost added up. */
-export function TourBuilder({ hotels }: { hotels: TourHotel[] }) {
+export type { Contact };
+const plural = (n: number, w: string) => `${n} ${w}${n > 1 ? "s" : ""}`;
+
+/** Before checkout, a review with one row per hotel and the total always in view. Once booked, a day-by-day itinerary. */
+export function TourBuilder({ hotels, contacts }: { hotels: TourHotel[]; contacts: Record<string, Contact> }) {
   const stays = useTour();
   if (!stays) return <div role="status" aria-label="Opening your tour" className="h-[calc(100svh-4rem)] animate-pulse bg-sand" />;
   if (!stays.length) {
@@ -24,14 +30,13 @@ export function TourBuilder({ hotels }: { hotels: TourHotel[] }) {
       </div>
     );
   }
-  return <Review stays={stays} hotels={hotels} />;
+  return <Review stays={stays} hotels={hotels} contacts={contacts} />;
 }
 
-function Review({ stays, hotels }: { stays: TourStay[]; hotels: TourHotel[] }) {
+function Review({ stays, hotels, contacts }: { stays: TourStay[]; hotels: TourHotel[]; contacts: Record<string, Contact> }) {
   const router = useRouter();
   const [legs, setLegs] = useState<Leg[] | null>([]);
   const [stop, setStop] = useState<{ message: string; gone: string[] }>();
-  const alert = useRef<HTMLParagraphElement>(null);
 
   const trip = tripFor(stays);
   const span = tripSpan(stays);
@@ -50,9 +55,9 @@ function Review({ stays, hotels }: { stays: TourStay[]; hotels: TourHotel[] }) {
   const allBooked = stays.every((s) => s.booked);
   const nights = totalNights(stays);
   const drive = legs?.length ? legs.reduce((a, l) => ({ km: a.km + l.km, minutes: a.minutes + l.minutes })) : undefined;
-  const plural = (n: number, w: string) => `${n} ${w}${n > 1 ? "s" : ""}`;
 
-  useEffect(() => { if (stop) alert.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }, [stop]);
+  const known = placed.length === stays.length ? legs : undefined;
+  const contactFor = (s: TourStay) => contacts[primaryId(s.hotelId) ?? s.hotelId];
 
   return (
     <div className="flex flex-col lg:grid lg:h-[calc(100svh-4rem)] lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)]">
@@ -60,61 +65,101 @@ function Review({ stays, hotels }: { stays: TourStay[]; hotels: TourHotel[] }) {
         <RouteMap hotels={hotelPts} stops={placed} onLegs={setLegs} named addLabel="See rooms"
           onAdd={(id) => router.push(searchHref(longer, { hotelId: id, ...next }))} />
       </div>
-      <div className="min-w-0 px-5 pt-6 pb-10 lg:overflow-y-auto lg:px-8 lg:pt-8">
-        {!allBooked && <Link href={searchHref(trip)} className="text-sm text-ink/70 hover:text-oxblood"><span aria-hidden>‹</span> Back to the map</Link>}
-        <h1 className="mt-3 font-serif text-4xl tracking-tight">{allBooked ? "Your tour is booked" : "Review your tour"}</h1>
-        <p className="mt-1.5 text-ink/70">{dateRange(span.checkin, span.checkout)} · {plural(stays[0].adults, "adult")} in {plural(stays[0].cars, "car")}</p>
+      <div className="flex min-w-0 flex-col lg:min-h-0">
+        <div className={`flex-1 px-5 pt-6 lg:overflow-y-auto lg:px-8 lg:pt-8 lg:pb-10 ${allBooked ? "pb-10" : "pb-44"}`}>
+          {!allBooked && <Link href={searchHref(trip)} className="text-sm text-ink/70 hover:text-oxblood"><span aria-hidden>‹</span> Back to the map</Link>}
+          <h1 className="mt-3 font-serif text-4xl tracking-tight">{allBooked ? "Your tour is booked" : "Review your tour"}</h1>
+          <p className="mt-1.5 text-ink/70">{dateRange(span.checkin, span.checkout)} · {plural(stays[0].adults, "adult")} in {plural(stays[0].cars, "car")}</p>
 
-        <div className="mt-6">
-          <Timeline key={stays.map(stayKey).join()} stays={stays} trip={trip} legs={placed.length === stays.length ? legs : undefined} gone={stop?.gone ?? []}
-            onRemove={(s) => { setStop(undefined); updateTour((all) => all.filter((x) => stayKey(x) !== stayKey(s))); }} />
+          {allBooked ? (
+            <>
+              <div className="mt-6"><Timeline stays={stays} legs={known} contactFor={contactFor} /></div>
+              <p className="mt-6 flex items-baseline justify-between gap-4 border-t border-line pt-4">
+                <span>{plural(stays.length, "hotel")}, {plural(nights, "night")}</span>
+                <span className="text-2xl">{total ? money(total) : "Mixed currencies"}</span>
+              </p>
+              <button type="button" onClick={() => { updateTour(() => []); router.push("/"); }}
+                className="mt-5 w-full cursor-pointer rounded bg-ink px-5 py-3 text-white transition hover:bg-oxblood">Plan another tour</button>
+            </>
+          ) : (
+            <>
+              <ol className="mt-7 space-y-8">
+                {stays.map((s, i) => (
+                  <HotelRow key={stayKey(s)} stay={s} n={i + 1} contact={contactFor(s)} changeHref={searchHref(trip, s)}
+                    next={stays[i + 1]} leg={known?.[i]} routing={known?.length === 0} gone={!!stop?.gone.includes(stayKey(s))}
+                    onRemove={() => { setStop(undefined); updateTour((all) => all.filter((x) => stayKey(x) !== stayKey(s))); }} />
+                ))}
+              </ol>
+              <Link href={addHref} className="mt-8 block rounded border border-dashed border-line px-5 py-5 text-center transition hover:border-ink">
+                <span className="block font-serif text-xl">Add another hotel</span>
+                <span className="mt-0.5 block text-sm text-ink/70">
+                  {free ? `For ${formatDay(next.checkin, { weekday: "long", day: "numeric", month: "long" })}, which has no hotel yet` : "Makes your trip a night longer"}
+                </span>
+              </Link>
+              {stays.length > 1 && <p className="mt-5 text-sm leading-relaxed text-ink/70">Each hotel takes its own payment, one after the other. We check every room is still free before the first.</p>}
+            </>
+          )}
         </div>
 
         {!allBooked && (
-          <Link href={addHref} className="mt-4 block rounded border border-dashed border-line px-5 py-5 text-center transition hover:border-ink">
-            <span className="block font-serif text-xl">Add another hotel</span>
-            <span className="mt-0.5 block text-sm text-ink/70">
-              {free ? `For ${formatDay(next.checkin, { weekday: "long", day: "numeric", month: "long" })}, which has no hotel yet` : "Makes your trip a night longer"}
-            </span>
-          </Link>
+          <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white px-5 py-3 lg:static lg:z-auto lg:px-8 lg:py-4">
+            {clash && <p className="mb-2 text-sm text-oxblood">{clash[0].hotelName} and {clash[1].hotelName} overlap. Remove one, or change its nights, before checkout.</p>}
+            {stop && <p role="alert" className="mb-2 text-sm text-oxblood">{stop.message}</p>}
+            <div className="flex items-center justify-between gap-4">
+              <p className="text-sm text-ink/70">
+                Total for {plural(nights, "night")}{drive && <span className="hidden sm:inline"> · about {hm(drive.minutes)} driving, {drive.km} km</span>}
+                <span className="block text-2xl text-ink">{total ? money(total) : "Mixed currencies"}</span>
+              </p>
+              <CheckoutButton onStop={setStop} disabled={!!clash} className="shrink-0"><span className="hidden sm:inline">Continue to checkout</span><span className="sm:hidden">Checkout</span></CheckoutButton>
+            </div>
+          </div>
         )}
-
-        <section aria-labelledby="totals" className="mt-8 rounded border border-line bg-white p-5 sm:p-6">
-          <h2 id="totals" className="eyebrow text-oxblood">Nights and cost</h2>
-          <table className="mt-3 w-full text-left">
-            <thead className="sr-only"><tr><th>Hotel</th><th>Nights</th><th>Price</th></tr></thead>
-            <tbody>
-              {stays.map((s) => (
-                <tr key={stayKey(s)} className="border-b border-line align-baseline">
-                  <td className="py-2.5 pr-3">{s.hotelName}{s.booked && <span className="text-sm text-ink/70"> (booked)</span>}</td>
-                  <td className="py-2.5 pr-3 text-sm whitespace-nowrap text-ink/70">{plural(nightsBetween(s.checkin, s.checkout), "night")}</td>
-                  <td className="py-2.5 text-right whitespace-nowrap">{money(s.total)}</td>
-                </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr className="align-baseline">
-                <th scope="row" className="pt-4 font-serif text-2xl font-normal">Total</th>
-                <td className="pt-4 pr-3 whitespace-nowrap">{plural(nights, "night")}</td>
-                <td className="pt-4 text-right text-2xl whitespace-nowrap">{total ? money(total) : "Mixed currencies"}</td>
-              </tr>
-            </tfoot>
-          </table>
-          {drive && <p className="mt-2 text-sm text-ink/70">About {hm(drive.minutes)} and {drive.km} km of driving between hotels.</p>}
-
-          {allBooked ? (
-            <button type="button" onClick={() => { updateTour(() => []); router.push("/"); }}
-              className="mt-5 w-full cursor-pointer rounded bg-ink px-5 py-3 text-white transition hover:bg-oxblood">Plan another tour</button>
-          ) : (
-            <>
-              {clash && <p className="mt-4 text-oxblood">{clash[0].hotelName} and {clash[1].hotelName} overlap. Remove one, or change its nights, before checkout.</p>}
-              {stop && <p role="alert" ref={alert} className="mt-4 text-oxblood">{stop.message}</p>}
-              <CheckoutButton onStop={setStop} disabled={!!clash} className="mt-5 w-full">Continue to checkout</CheckoutButton>
-              {stays.length > 1 && <p className="mt-3 text-sm leading-relaxed text-ink/70">Each hotel takes its own payment, one after the other. We check every room is still free before the first.</p>}
-            </>
-          )}
-        </section>
       </div>
     </div>
+  );
+}
+
+/** One hotel on the review, with the drive on to the next one. */
+function HotelRow({ stay: s, n, contact, changeHref, next, leg, routing, gone, onRemove }: {
+  stay: TourStay; n: number; contact?: Contact; changeHref: string; next?: TourStay; leg?: Leg; routing: boolean; gone: boolean; onRemove: () => void;
+}) {
+  const photo = hotelPageFor(s.hotelId)?.page.photos[0];
+  const gap = next ? nightsBetween(s.checkout, next.checkin) : 0;
+  return (
+    <li>
+      <h2 className="eyebrow border-t border-line pt-3 text-oxblood">Hotel {n} · {plural(nightsBetween(s.checkin, s.checkout), "night")}</h2>
+      <div className="mt-3 grid grid-cols-[6rem_minmax(0,1fr)] gap-x-4 sm:grid-cols-[11rem_minmax(0,1fr)] sm:gap-x-5">
+        <div className="relative aspect-square self-start overflow-hidden rounded-[3px] bg-sand sm:row-span-2 sm:aspect-[4/3]">
+          {photo && <HotelPhoto url={photo.url} alt={photo.alt} position={photo.position} eager={n < 3} sizes="(min-width: 640px) 176px, 96px" />}
+        </div>
+        <div>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+            <h3 className="font-serif text-2xl leading-snug">{s.hotelName}</h3>
+            <p className="text-xl">{money(s.total)}</p>
+          </div>
+          <ContactLine contact={contact} />
+          <p className="mt-1.5 text-sm text-ink/80">{dateRange(s.checkin, s.checkout)}{s.cars > 1 ? ` · ${s.cars} rooms` : ""}</p>
+          <p className="mt-0.5 text-sm text-ink/70">{[s.roomName, s.boardName, s.cancellation].filter(Boolean).join(" · ")}</p>
+          {gone && <p className="mt-1 text-sm text-oxblood">This room is no longer available.</p>}
+          <div className="mt-1.5 flex flex-wrap gap-x-5 text-sm">
+            {s.booked ? (
+              <Link href={`/confirmation/${s.bookingId}`} className="py-1 text-oxblood underline underline-offset-4">Booked: see confirmation</Link>
+            ) : (
+              <>
+                <Link href={changeHref} className="py-1 underline decoration-line underline-offset-4 hover:text-oxblood">Change room or nights</Link>
+                <button type="button" onClick={onRemove} aria-label={`Remove ${s.hotelName}`} className="cursor-pointer py-1 underline decoration-line underline-offset-4 hover:text-oxblood">Remove</button>
+              </>
+            )}
+          </div>
+        </div>
+        {next && gap >= 0 && (
+          <div className="col-span-2 mt-3 rounded bg-sand px-4 py-3 sm:col-span-1 sm:col-start-2">
+            <p className="text-sm text-ink/80">Drive to {next.hotelName}</p>
+            <p className="text-lg leading-snug">{leg ? `About ${hm(leg.minutes)} · ${leg.km} km` : routing ? "Working out the drive…" : "Drive time unavailable"}</p>
+            {gap > 0 && <p className="mt-0.5 text-sm text-oxblood">No hotel for {plural(gap, "night")} in between.</p>}
+          </div>
+        )}
+      </div>
+    </li>
   );
 }
