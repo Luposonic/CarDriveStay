@@ -31,10 +31,3 @@ export type HotelResult = {
   /** Our own notes when the hotel is on the curated list. */
   curated?: CuratedHotel;
 };
-
-export type HotelSearchResult = {
-  hotels: HotelResult[];
-  sandbox: boolean;
-  /** Raw counts for the build log and diagnostics. */
-  meta: { supplierHotelsWithRates: number; supplierHotelRecords: number; latencyMs: number };
-};

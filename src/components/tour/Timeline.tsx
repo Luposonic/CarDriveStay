@@ -3,8 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { HotelPhoto } from "@/components/HotelPhoto";
 import { dateRange } from "@/components/Chat";
-import type { Leg } from "@/components/planner/RouteMap";
-import { stayHref, stayKey, tourDays, type TourDay, type TourStay } from "@/domain/basket";
+import type { Leg } from "@/components/planner/map-hooks";
+import { searchHref, stayKey, tourDays, type TourDay, type TourStay, type Trip } from "@/domain/basket";
 import { findCurated } from "@/domain/curated-hotels";
 import { hotelPageFor } from "@/domain/hotel-pages";
 import { nightsBetween } from "@/domain/tour";
@@ -12,6 +12,7 @@ import { formatDay, hm, money } from "@/lib/format";
 
 type Props = {
   stays: TourStay[];
+  trip: Trip;
   /** Drive from each stay to the next. Null when routing failed; undefined when a stay isn't on the map. */
   legs: Leg[] | null | undefined;
   gone: string[];
@@ -43,7 +44,7 @@ export function Timeline(p: Props) {
 
   return (
     <div ref={root}>
-      <nav aria-label="Days of the tour" className="sticky top-16 z-10 -mx-5 overflow-x-auto border-b border-line bg-cream px-5 lg:-top-8 lg:mx-0 lg:px-0">
+      <nav aria-label="Days of the tour" className="sticky top-16 z-10 -mx-5 overflow-x-auto border-b border-line bg-cream px-5 lg:-top-8 lg:-mx-8 lg:px-8">
         <ol className="flex">
           {days.map((d) => (
             <li key={d.date} className="shrink-0">
@@ -79,7 +80,7 @@ function dayTitle(d: TourDay, last: boolean) {
   return "No hotel tonight";
 }
 
-function Day({ d, last, stays, legs, gone, onRemove }: { d: TourDay; last: boolean } & Props) {
+function Day({ d, last, stays, trip, legs, gone, onRemove }: { d: TourDay; last: boolean } & Props) {
   const at = d.staying[0];
   // One nearby road for each full day at a hotel, in the order we list them.
   const road = at && !d.arriving.length ? hotelPageFor(at.hotelId)?.page.roads[nightsBetween(at.checkin, d.date) - 1] : undefined;
@@ -103,7 +104,7 @@ function Day({ d, last, stays, legs, gone, onRemove }: { d: TourDay; last: boole
                 <p className="mt-0.5 text-sm text-ink/70">{leg ? `About ${hm(leg.minutes)} · ${leg.km} km` : legs?.length === 0 ? "Working out the drive…" : "Drive time unavailable"}</p>
               </Item>
             )}
-            <StayCard stay={s} n={i + 1} gone={gone.includes(stayKey(s))} onRemove={() => onRemove(s)} />
+            <StayCard stay={s} trip={trip} n={i + 1} gone={gone.includes(stayKey(s))} onRemove={() => onRemove(s)} />
           </div>
         );
       })}
@@ -120,7 +121,7 @@ function Day({ d, last, stays, legs, gone, onRemove }: { d: TourDay; last: boole
   );
 }
 
-function StayCard({ stay: s, n, gone, onRemove }: { stay: TourStay; n: number; gone: boolean; onRemove: () => void }) {
+function StayCard({ stay: s, trip, n, gone, onRemove }: { stay: TourStay; trip: Trip; n: number; gone: boolean; onRemove: () => void }) {
   const photo = hotelPageFor(s.hotelId)?.page.photos[0];
   const nights = nightsBetween(s.checkin, s.checkout);
   return (
@@ -145,7 +146,7 @@ function StayCard({ stay: s, n, gone, onRemove }: { stay: TourStay; n: number; g
               <Link href={`/confirmation/${s.bookingId}`} className="text-oxblood underline underline-offset-4">Booked: see confirmation</Link>
             ) : (
               <>
-                <Link href={stayHref(s)} className="underline decoration-line underline-offset-4 hover:text-oxblood">Change room</Link>
+                <Link href={searchHref(trip, s)} className="underline decoration-line underline-offset-4 hover:text-oxblood">Change room or nights</Link>
                 <button type="button" onClick={onRemove} aria-label={`Remove ${s.hotelName}`} className="cursor-pointer underline decoration-line underline-offset-4 hover:text-oxblood">Remove</button>
               </>
             )}

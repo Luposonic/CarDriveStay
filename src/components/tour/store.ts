@@ -1,6 +1,6 @@
 "use client";
 import { useSyncExternalStore } from "react";
-import type { TourStay } from "@/domain/basket";
+import { tripSpan, type TourStay, type Trip } from "@/domain/basket";
 
 /** The visitor's tour lives in their browser: no account, and no personal details in it. */
 const KEY = "cds-tour-v1";
@@ -39,4 +39,24 @@ function subscribe(l: () => void) {
 /** Undefined while server rendering and hydrating, when the tour can't be known yet. */
 export function useTour(): TourStay[] | undefined {
   return useSyncExternalStore<TourStay[] | undefined>(subscribe, readTour, () => undefined);
+}
+
+/** The trip last searched for, so "Add another hotel" can reopen the map on the same dates. */
+const TRIP_KEY = "cds-trip-v1";
+
+export function saveTrip(trip: Trip) {
+  try { localStorage.setItem(TRIP_KEY, JSON.stringify(trip)); } catch {}
+}
+
+/** The trip a tour belongs to. Falls back to the tour's own dates when no search was saved. */
+export function tripFor(stays: TourStay[]): Trip {
+  let saved: Partial<Trip> = {};
+  try { saved = JSON.parse(localStorage.getItem(TRIP_KEY) ?? "{}") ?? {}; } catch {}
+  const [first] = stays;
+  const own = tripSpan(stays);
+  const joins = saved.checkin && saved.checkout && saved.checkin <= own.checkout && own.checkin <= saved.checkout;
+  return {
+    region: saved.region ?? first.region, adults: first.adults, cars: first.cars,
+    ...(joins ? tripSpan(stays, { checkin: saved.checkin!, checkout: saved.checkout! }) : own),
+  };
 }

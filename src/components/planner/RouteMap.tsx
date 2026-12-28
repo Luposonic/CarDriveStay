@@ -1,14 +1,10 @@
 "use client";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { useEffect, useRef, useState } from "react";
-import type { Map as MLMap, Marker } from "maplibre-gl";
+import { useEffect, useRef } from "react";
+import type { Marker } from "maplibre-gl";
+import { useMap, useRoute, type Leg, type Pt, type Routing } from "./map-hooks";
 
-type Pt = { id: string; name: string; lat: number; lng: number };
-export type Leg = { km: number; minutes: number };
-
-// Free, keyless services. Both are fine for a demo; see README for limits before real traffic.
-const STYLE = "https://tiles.openfreemap.org/styles/positron";
-const OSRM = "https://router.project-osrm.org/route/v1/driving/";
+export type { Leg };
 
 /**
  * Map of every curated hotel, with the tour's stops numbered and joined by the driving route.
@@ -21,42 +17,12 @@ export function RouteMap({ hotels, stops, onLegs, onAdd, addLabel = "Add to tour
   /** Show each stop's hotel name beside its pin. */
   named?: boolean;
 }) {
-  const box = useRef<HTMLDivElement>(null);
-  const map = useRef<MLMap | null>(null);
+  const { box, map, ready } = useMap();
+  const routing = useRoute(map, ready, stops, onLegs);
   const markers = useRef<Marker[]>([]);
-  const [ready, setReady] = useState(false);
-  const [routed, setRouted] = useState<{ key: string; ok: boolean }>({ key: "", ok: true });
-  // Keep callbacks fresh without re-running the effects.
-  const cb = useRef({ onLegs, onAdd });
-  useEffect(() => { cb.current = { onLegs, onAdd }; });
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const ml = await import("maplibre-gl");
-      if (cancelled || !box.current) return;
-      ml.setWorkerUrl(`/vendor/maplibre-gl-worker.mjs?v=${ml.getVersion()}`);
-      const m = new ml.Map({ container: box.current, style: STYLE, center: [9.5, 45], zoom: 4.6, attributionControl: { compact: true } });
-      m.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
-      m.on("load", () => {
-        m.addSource("route", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-        m.addLayer({ id: "route-casing", type: "line", source: "route", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#ffffff", "line-width": 7 } });
-        m.addLayer({
-          id: "route", type: "line", source: "route", layout: { "line-join": "round", "line-cap": "round" },
-          paint: { "line-color": "#32302b", "line-width": 3.5, "line-dasharray": ["case", ["==", ["get", "approx"], true], ["literal", [2, 2]], ["literal", [1, 0]]] },
-        });
-        setReady(true);
-      });
-      map.current = m;
-    })();
-    return () => {
-      cancelled = true;
-      map.current?.remove();
-      map.current = null;
-      // Next keeps a page it navigates away from and re-runs its effects on return, so the new map must load again.
-      setReady(false);
-    };
-  }, []);
+  // Keep the callback fresh without re-running the effects.
+  const cb = useRef(onAdd);
+  useEffect(() => { cb.current = onAdd; });
 
   const stopKey = stops.map((s) => s.id).join(",");
   const hotelKey = hotels.map((h) => h.id).join(",");
@@ -87,7 +53,7 @@ export function RouteMap({ hotels, stops, onLegs, onAdd, addLabel = "Add to tour
         add.type = "button";
         add.className = "rounded bg-ink px-3 py-1 text-xs text-white";
         add.textContent = addLabel;
-        add.onclick = () => cb.current.onAdd(h.id);
+        add.onclick = () => cb.current(h.id);
         pop.append(name, add);
         markers.current.push(new ml.Marker({ element: el }).setLngLat([h.lng, h.lat]).setPopup(new ml.Popup({ offset: 10, closeButton: false }).setDOMContent(pop)).addTo(m));
       }
@@ -117,50 +83,16 @@ export function RouteMap({ hotels, stops, onLegs, onAdd, addLabel = "Add to tour
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, stopKey, hotelKey]);
 
-  // Driving route.
-  useEffect(() => {
-    const m = map.current;
-    if (!ready || !m) return;
-    const src = m.getSource("route") as import("maplibre-gl").GeoJSONSource | undefined;
-    const ctrl = new AbortController();
-    const straight = () => src?.setData({ type: "Feature", properties: { approx: true }, geometry: { type: "LineString", coordinates: stops.map((s) => [s.lng, s.lat]) } });
-    if (stops.length < 2) {
-      src?.setData({ type: "FeatureCollection", features: [] });
-      cb.current.onLegs([]);
-      return;
-    }
-    cb.current.onLegs([]);
-    straight();
-    fetch(`${OSRM}${stops.map((s) => `${s.lng},${s.lat}`).join(";")}?overview=full&geometries=geojson`, { signal: ctrl.signal })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`OSRM ${r.status}`))))
-      .then((j: { code: string; routes?: { geometry: GeoJSON.LineString; legs: { distance: number; duration: number }[] }[] }) => {
-        const route = j.routes?.[0];
-        if (j.code !== "Ok" || !route) throw new Error(j.code);
-        src?.setData({ type: "Feature", properties: { approx: false }, geometry: route.geometry });
-        cb.current.onLegs(route.legs.map((l) => ({ km: Math.round(l.distance / 1000), minutes: Math.round(l.duration / 60) })));
-        setRouted({ key: stopKey, ok: true });
-      })
-      .catch((e) => {
-        if (ctrl.signal.aborted) return;
-        console.warn("[map] routing failed, showing straight lines", e);
-        cb.current.onLegs(null);
-        setRouted({ key: stopKey, ok: false });
-      });
-    return () => ctrl.abort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, stopKey]);
-
-  const routing = stops.length < 2 ? "idle" : routed.key !== stopKey ? "loading" : routed.ok ? "ok" : "fallback";
   return (
     <div className="relative h-full w-full overflow-hidden rounded border border-line bg-sand">
       <div ref={box} className="h-full w-full" />
-      {routing === "loading" && <Badge>Working out the driving route…</Badge>}
-      {routing === "fallback" && <Badge>Couldn&apos;t load the driving route. Showing straight lines.</Badge>}
+      <RoutingBadge routing={routing} />
       {!ready && <div className="absolute inset-0 flex items-center justify-center text-sm text-ink/70">Loading map…</div>}
     </div>
   );
 }
 
-function Badge({ children }: { children: React.ReactNode }) {
-  return <span className="absolute top-3 left-3 rounded bg-white/95 px-3 py-1 text-[11px] text-ink/80 shadow">{children}</span>;
+export function RoutingBadge({ routing }: { routing: Routing }) {
+  const text = routing === "loading" ? "Working out the driving route…" : routing === "fallback" ? "Couldn't load the driving route. Showing straight lines." : undefined;
+  return text ? <span role="status" className="absolute top-3 left-3 rounded bg-white/95 px-3 py-1 text-[11px] text-ink/80 shadow">{text}</span> : null;
 }

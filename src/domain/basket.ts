@@ -1,6 +1,6 @@
 /** The tour a visitor is building by choosing rooms: one stay per hotel, in date order. Pure, so it is unit-tested. */
 import type { Money } from "./booking";
-import { addDays } from "./tour";
+import { addDays, nightsBetween, primaryId } from "./tour";
 
 export type TourStay = {
   hotelId: string;
@@ -24,13 +24,16 @@ export const stayKey = (s: Pick<TourStay, "hotelId" | "checkin">) => `${s.hotelI
 
 const overlaps = (a: TourStay, b: TourStay) => a.checkin < b.checkout && b.checkin < a.checkout;
 
+/** Compares hotels by their primary id, since one hotel can have several supplier records. */
+const sameHotel = (a: string, b: string) => (primaryId(a) ?? a) === (primaryId(b) ?? b);
+
 /**
  * Add a chosen room. Choosing again at the same hotel for overlapping dates swaps the room.
  * A tour that is fully booked, or has unbooked stays in the past, doesn't carry over into a new one.
  */
 export function addStay(stays: TourStay[], stay: TourStay, today: string): TourStay[] {
   const current = stays.every((s) => s.booked) ? [] : dropPast(stays, today);
-  return [...current.filter((s) => s.booked || s.hotelId !== stay.hotelId || !overlaps(s, stay)), stay]
+  return [...current.filter((s) => s.booked || !sameHotel(s.hotelId, stay.hotelId) || !overlaps(s, stay)), stay]
     .sort((a, b) => a.checkin.localeCompare(b.checkin));
 }
 
@@ -57,9 +60,48 @@ export function basketTotal(stays: TourStay[]): Money | undefined {
   return { amount: stays.reduce((n, s) => n + s.total.amount, 0), currency };
 }
 
-export function stayHref(s: { hotelId: string; hotelName: string; region: string; checkin: string; checkout: string; adults: number; cars: number }): string {
-  return `/stays/${encodeURIComponent(s.hotelId)}?${new URLSearchParams({
-    checkin: s.checkin, checkout: s.checkout, adults: String(s.adults), cars: String(s.cars), region: s.region, name: s.hotelName, from: "tour",
+/** The whole tour's dates and party, as searched for. Stays fill it one after another. */
+export type Trip = { region: string; checkin: string; checkout: string; adults: number; cars: number };
+export type StayDates = { checkin: string; checkout: string };
+
+/** How long a new stop is, until the visitor can choose. Each stay's nights are its own checkin and checkout. */
+export const DEFAULT_NIGHTS = 1;
+
+/** The part of a saved tour still being worked on: nothing once it is all booked, and no lapsed dates. */
+export function activeStays(stays: TourStay[], today: string): TourStay[] {
+  return stays.every((s) => s.booked) ? [] : dropPast(stays, today);
+}
+
+/** Whether a tour in progress belongs to this trip: same party, and dates that overlap or touch. */
+export function fitsTrip(stays: TourStay[], trip: Trip): boolean {
+  if (!stays.length) return true;
+  const { checkin, checkout } = tripSpan(stays);
+  return stays.every((s) => s.adults === trip.adults && s.cars === trip.cars) && checkin <= trip.checkout && trip.checkin <= checkout;
+}
+
+/** The trip's dates, stretched if needed to cover every stay already chosen. */
+export function tripSpan(stays: TourStay[], trip?: StayDates): StayDates {
+  const all = [...stays, ...(trip ? [trip] : [])];
+  return { checkin: all.map((s) => s.checkin).sort()[0], checkout: all.map((s) => s.checkout).sort().at(-1)! };
+}
+
+/** The first nights of the trip without a hotel, or undefined when every night is covered. */
+export function nextStop(stays: TourStay[], trip: StayDates, nights = DEFAULT_NIGHTS): StayDates | undefined {
+  let checkin = trip.checkin;
+  for (let s; (s = stays.find((x) => x.checkin <= checkin && checkin < x.checkout)); ) checkin = s.checkout;
+  if (checkin >= trip.checkout) return undefined;
+  const limit = [trip.checkout, ...stays.map((s) => s.checkin).filter((d) => d > checkin)].sort()[0];
+  const checkout = addDays(checkin, nights);
+  return { checkin, checkout: checkout < limit ? checkout : limit };
+}
+
+export const totalNights = (stays: StayDates[]) => stays.reduce((n, s) => n + nightsBetween(s.checkin, s.checkout), 0);
+
+/** The split hotel list and map for a trip, optionally with one hotel already open on its own dates. */
+export function searchHref(t: Trip, open?: { hotelId: string } & Partial<StayDates>): string {
+  return `/search?${new URLSearchParams({
+    region: t.region, checkin: t.checkin, checkout: t.checkout, adults: String(t.adults), cars: String(t.cars),
+    ...(open && { hotel: open.hotelId }), ...(open?.checkin && open.checkout && { in: open.checkin, out: open.checkout }),
   })}`;
 }
 

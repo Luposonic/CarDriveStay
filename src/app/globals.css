@@ -49,3 +49,12 @@ body {
   cursor: pointer;
 }
 .lp-submit-button:disabled { opacity: 0.5; }
+
+/* Modal.tsx: hold the page still behind it, and slide it in. */
+html:has(dialog.sheet[open]) { overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) {
+  dialog.sheet { transition: translate 0.25s ease-out, opacity 0.25s ease-out; }
+  @starting-style {
+    dialog.sheet[open] { translate: 0 3rem; opacity: 0; }
+  }
+}

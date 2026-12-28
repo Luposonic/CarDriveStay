@@ -54,7 +54,7 @@ export function SearchForm({
       <div className="grid grid-cols-2 gap-2">
         {showRegion ? (
           <div className={`${tile} col-span-2`}>
-            <label className={label} htmlFor={`${uid}-region`}>Region</label>
+            <label className={label} htmlFor={`${uid}-region`}>Where to start</label>
             <select id={`${uid}-region`} name="region" defaultValue={region} className={`${input} -ml-0.5 cursor-pointer`}>
               {REGIONS.map((r) => (
                 <option key={r.slug} value={r.slug}>{r.name}, {r.country}</option>
@@ -65,11 +65,11 @@ export function SearchForm({
           <input type="hidden" name="region" value={region} />
         )}
         <div className={tile}>
-          <label className={label} htmlFor={`${uid}-checkin`}>Check-in</label>
+          <label className={label} htmlFor={`${uid}-checkin`}>{showRegion ? "Trip starts" : "Check-in"}</label>
           <input id={`${uid}-checkin`} name="checkin" type="date" required value={ci} onChange={(e) => setCi(e.target.value)} className={input} />
         </div>
         <div className={tile}>
-          <label className={label} htmlFor={`${uid}-checkout`}>Check-out</label>
+          <label className={label} htmlFor={`${uid}-checkout`}>{showRegion ? "Trip ends" : "Check-out"}</label>
           <input id={`${uid}-checkout`} name="checkout" type="date" required defaultValue={checkout} min={ci} className={input} />
         </div>
         <div className={tile}>
@@ -85,7 +85,7 @@ export function SearchForm({
       </div>
       <div className="mt-3 flex items-center justify-between gap-4 pl-3">
         <p id={`${uid}-room-hint`} aria-live="polite" className={`text-xs ${invalid ? "text-oxblood" : "text-ink/70"}`}>{hint}</p>
-        <SendButton label="Search stays" disabled={invalid} />
+        <SendButton label="Search hotels" disabled={invalid} />
       </div>
     </Form>
   );

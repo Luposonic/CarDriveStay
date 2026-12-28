@@ -4,6 +4,7 @@ import { AppShell, AssistantMessage, Spark, Thinking, UserBubble, dateRange } fr
 import { HotelPhoto } from "@/components/HotelPhoto";
 import { HotelPlate } from "@/components/HotelPlate";
 import { SendButton } from "@/components/SendButton";
+import { searchHref } from "@/domain/basket";
 import { hotelHref, hotelPageFor } from "@/domain/hotel-pages";
 import { RouteMap, type Leg } from "./RouteMap";
 import { hm, money } from "@/lib/format";
@@ -226,7 +227,7 @@ function Itinerary({ tour, setTour, byId, legs, rates, photos }: {
             const n = nightsBetween(s.checkin, s.checkout);
             const leg = legs?.[i - 1];
             const book = r && r !== "loading" && r.offer
-              ? `/stays/${encodeURIComponent(r.offer.liteapiId)}?${new URLSearchParams({ checkin: s.checkin, checkout: s.checkout, adults: String(tour.adults), cars: String(tour.cars), region: h?.region ?? "", name: h?.name ?? "" })}`
+              ? searchHref({ region: h?.region ?? "tuscany", checkin: tour.stops[0].checkin, checkout: tour.stops.at(-1)!.checkout, adults: tour.adults, cars: tour.cars }, s)
               : undefined;
             return (
               <li key={`${s.hotelId}-${i}`}>

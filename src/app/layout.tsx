@@ -34,7 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 <Link key={n.href} href={n.href} className="hidden hover:text-oxblood md:inline">{n.label}</Link>
               ))}
               <TourNavLink />
-              <Link href="/plan" className="whitespace-nowrap rounded bg-ink px-4 py-2 text-sm text-white transition hover:bg-oxblood">Plan a tour</Link>
+              <Link href="/search" className="whitespace-nowrap rounded bg-ink px-4 py-2 text-sm text-white transition hover:bg-oxblood">Plan a tour</Link>
             </nav>
           </div>
         </header>

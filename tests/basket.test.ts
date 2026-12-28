@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addStay, basketTotal, findClash, nextCheckin, tourDays, type TourStay } from "@/domain/basket";
+import { addStay, basketTotal, findClash, fitsTrip, nextCheckin, nextStop, searchHref, tripSpan, tourDays, type TourStay } from "@/domain/basket";
 
 const stay = (hotelId: string, checkin: string, checkout: string, p: Partial<TourStay> = {}): TourStay => ({
   hotelId, hotelName: hotelId, region: "tuscany", checkin, checkout, adults: 2, cars: 1, offerId: `${hotelId}-offer`,
@@ -51,5 +51,40 @@ describe("tourDays", () => {
   });
   it("shows both hotels when two start on the same day", () => {
     expect(ids(tourDays([a, stay("c", "2027-05-10", "2027-05-12")])[0].arriving)).toBe("a,c");
+  });
+});
+
+const trip = { checkin: "2027-05-10", checkout: "2027-05-15" };
+
+describe("nextStop", () => {
+  it("starts on the first day, one night by default", () => {
+    expect(nextStop([], trip)).toEqual({ checkin: "2027-05-10", checkout: "2027-05-11" });
+  });
+  it("carries on from the last hotel, and stops when every night is covered", () => {
+    expect(nextStop([a, b], trip)).toEqual({ checkin: "2027-05-13", checkout: "2027-05-14" });
+    expect(nextStop([a, b, stay("c", "2027-05-13", "2027-05-15")], trip)).toBeUndefined();
+  });
+  it("fills a gap left in the middle without running into the next hotel", () => {
+    const c = stay("c", "2027-05-12", "2027-05-15");
+    expect(nextStop([a, c], trip, 3)).toEqual({ checkin: "2027-05-11", checkout: "2027-05-12" });
+  });
+});
+
+describe("trips", () => {
+  const whole = { ...trip, region: "tuscany", adults: 2, cars: 1 };
+  it("keeps a tour with a new search only for the same party and joining dates", () => {
+    expect(fitsTrip([a], whole)).toBe(true);
+    expect(fitsTrip([a], { ...whole, cars: 2 })).toBe(false);
+    expect(fitsTrip([a], { ...whole, checkin: "2027-06-01", checkout: "2027-06-03" })).toBe(false);
+  });
+  it("stretches to cover the hotels already chosen", () => {
+    expect(tripSpan([a], { checkin: "2027-05-11", checkout: "2027-05-12" })).toEqual({ checkin: "2027-05-10", checkout: "2027-05-12" });
+  });
+  it("links to a hotel open on its own dates", () => {
+    expect(searchHref(whole, b)).toContain("hotel=b&in=2027-05-11&out=2027-05-13");
+  });
+  it("swaps a room chosen from a duplicate supplier record of the same hotel", () => {
+    const first = stay("lp655b1a84", "2027-05-10", "2027-05-11");
+    expect(addStay([first], { ...first, hotelId: "lp6747b", checkout: "2027-05-12" }, today)).toHaveLength(1);
   });
 });

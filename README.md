@@ -38,8 +38,8 @@ src/
   providers/liteapi/   all LiteAPI code: client (auth, timing, logs), raw types, mappers, hotel search
   domain/              the app's own normalised types and region config
   lib/                 pure helpers (search param parsing)
-  components/          SearchForm, HotelCard
-  app/                 / (home + search form), /search (live results)
+  components/          SearchForm, tour/ (split hotel list and map, hotel modal, review), planner/ (AI planner, map)
+  app/                 / (home + search form), /search (hotels beside the map), /tour (review before checkout)
 tests/                 Vitest unit tests
 ```
 
@@ -51,7 +51,7 @@ See `BUILD_LOG.md` for decisions, guesses and open questions.
 
 ## Booking flow (sandbox)
 
-Search → "See rooms" → Select a rate → lead guest → Nuitee payment form → confirmation.
+Search → choose a hotel → nights and room → add another hotel or finish → review the tour → lead guest → Nuitee payment form → confirmation.
 Only sandbox keys are accepted for payment. Test card: `4242 4242 4242 4242`, any future expiry, any CVC.
 Booking records are JSON files under `.data/bookings` (override with `BOOKING_STORE_DIR`).
 On Vercel, set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (add Upstash for Redis from the

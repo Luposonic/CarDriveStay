@@ -113,10 +113,6 @@ export const CURATED_HOTELS: CuratedHotel[] = [
   },
 ];
 
-export function curatedForRegion(region: string): CuratedHotel[] {
-  return CURATED_HOTELS.filter((h) => h.region === region);
-}
-
 const byId = new Map(CURATED_HOTELS.flatMap((h) => h.liteapiIds.map((id) => [id, h] as const)));
 
 export function findCurated(liteapiId: string): CuratedHotel | undefined {

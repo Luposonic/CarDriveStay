@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 
 /** Shows one homepage search box at a time. Both stay mounted, so switching keeps anything already entered. */
 export function SearchSwitcher({ chat, classic }: { chat: ReactNode; classic: ReactNode }) {
-  const [isClassic, setIsClassic] = useState(false);
+  const [isClassic, setIsClassic] = useState(true);
   return (
     <>
       <div className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">

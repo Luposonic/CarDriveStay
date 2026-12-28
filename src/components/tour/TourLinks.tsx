@@ -1,8 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { basketTotal, stayKey, type TourStay } from "@/domain/basket";
-import { money } from "@/lib/format";
+import { stayKey, type TourStay } from "@/domain/basket";
 import { updateTour, useTour } from "./store";
 import { CheckoutButton } from "./CheckoutButton";
 
@@ -10,22 +9,6 @@ import { CheckoutButton } from "./CheckoutButton";
 export function TourNavLink() {
   const n = useTour()?.length;
   return n ? <Link href="/tour" className="whitespace-nowrap hover:text-oxblood"><span className="hidden sm:inline">Your tour</span><span className="sm:hidden">Tour</span> ({n})</Link> : null;
-}
-
-/** Sits where the date picker was on a hotel's rooms page. */
-export function TourSoFar() {
-  const stays = useTour();
-  if (!stays?.length || stays.every((s) => s.booked)) return null;
-  const total = basketTotal(stays);
-  return (
-    <Link href="/tour" className="block rounded border border-line bg-white p-4 transition hover:border-ink">
-      <span className="eyebrow block text-oxblood">Your tour so far</span>
-      <span className="mt-1.5 flex items-baseline justify-between gap-3">
-        <span className="min-w-0 truncate">{stays.map((s) => s.hotelName).join(", ")}</span>
-        {total && <span className="shrink-0">{money(total, 0)}</span>}
-      </span>
-    </Link>
-  );
 }
 
 const place = (stays: TourStay[] | undefined, bookingId: string) => stays?.findIndex((s) => s.bookingId === bookingId) ?? -1;
