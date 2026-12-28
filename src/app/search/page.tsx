@@ -101,13 +101,13 @@ async function Grid({ outcome, q, region }: { outcome: Promise<Outcome>; q: Pars
   const o = await outcome;
   if (!o.ok || o.result.hotels.length === 0) {
     return (
-      <div className="flex h-full min-h-60 items-center justify-center rounded-3xl border border-dashed border-stone-300 text-sm text-stone-500">
+      <div className="flex h-full min-h-60 items-center justify-center rounded border border-dashed border-line text-sm text-ink/70">
         {o.ok ? "No availability for these dates." : o.title}
       </div>
     );
   }
   return (
-    <div className="grid gap-5 sm:grid-cols-2 2xl:grid-cols-3">
+    <div className="grid gap-x-7 gap-y-10 sm:grid-cols-2 2xl:grid-cols-3">
       {o.result.hotels.map((h, i) => (
         <HotelCard key={h.supplierHotelId} hotel={h} nights={q.nights} checkin={q.checkin} checkout={q.checkout}
           adults={q.adults} cars={q.cars} region={region} eager={i < 4} />

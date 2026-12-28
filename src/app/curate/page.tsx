@@ -15,26 +15,26 @@ export default function CuratePage({ searchParams }: PageProps<"/curate">) {
   return (
     <div className="mx-auto max-w-5xl space-y-10 px-6 py-10">
       <header>
-        <p className="text-xs uppercase tracking-[0.2em] text-stone-500">Internal</p>
+        <p className="text-xs uppercase tracking-[0.08em] text-ink/70">Internal</p>
         <h1 className="mt-2 font-serif text-4xl">Find a hotel in Nuitee</h1>
-        <p className="mt-2 max-w-2xl text-sm text-stone-600">
+        <p className="mt-2 max-w-2xl text-sm text-ink/80">
           Search LiteAPI&apos;s hotel list by name. Copy the id into <code>src/domain/curated-hotels.ts</code> and it
           appears in search for its region. Some hotels have two records; list both ids and search shows the cheaper.
         </p>
       </header>
-      <Suspense fallback={<p className="text-sm text-stone-500">Loading…</p>}>
+      <Suspense fallback={<p className="text-sm text-ink/70">Loading…</p>}>
         <Lookup searchParams={searchParams} />
       </Suspense>
       <section>
         <h2 className="font-serif text-2xl">On the list now ({CURATED_HOTELS.length})</h2>
         <table className="mt-4 w-full text-left text-sm">
-          <thead className="text-xs uppercase tracking-wider text-stone-500">
+          <thead className="text-xs uppercase tracking-wider text-ink/70">
             <tr><th className="py-2">Hotel</th><th>Region</th><th>LiteAPI ids</th><th>Parking evidence</th></tr>
           </thead>
           <tbody>
             {CURATED_HOTELS.map((h) => (
-              <tr key={h.name} className="border-t border-stone-200">
-                <td className="py-2">{h.name}<span className="block text-xs text-stone-500">{h.town}</span></td>
+              <tr key={h.name} className="border-t border-line">
+                <td className="py-2">{h.name}<span className="block text-xs text-ink/70">{h.town}</span></td>
                 <td>{getRegion(h.region)?.name ?? h.region}</td>
                 <td className="font-mono text-xs">{h.liteapiIds.join(", ")}</td>
                 <td className="capitalize">{h.parking.evidence}</td>
@@ -68,7 +68,7 @@ async function Lookup({ searchParams }: Pick<PageProps<"/curate">, "searchParams
     }
   }
 
-  const input = "rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm";
+  const input = "rounded border border-line bg-white px-3 py-2 text-sm";
   return (
     <section className="space-y-4">
       <form className="flex flex-wrap gap-2">
@@ -76,25 +76,25 @@ async function Lookup({ searchParams }: Pick<PageProps<"/curate">, "searchParams
         <select name="country" defaultValue={country} className={input}>
           {COUNTRIES.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
         </select>
-        <button className="rounded-full bg-stone-900 px-5 py-2 text-sm text-white">Search</button>
+        <button className="rounded bg-ink px-5 py-2 text-sm text-white">Search</button>
       </form>
-      {error && <p className="text-sm text-red-700">{error}</p>}
+      {error && <p className="text-sm text-oxblood">{error}</p>}
       {name.length >= 3 && !error && rows.length === 0 && (
-        <p className="text-sm text-stone-600">No match. Try a shorter part of the name, drop words like &quot;Hotel&quot;, or check the country.</p>
+        <p className="text-sm text-ink/80">No match. Try a shorter part of the name, drop words like &quot;Hotel&quot;, or check the country.</p>
       )}
       {rows.length > 0 && (
         <table className="w-full text-left text-sm">
-          <thead className="text-xs uppercase tracking-wider text-stone-500">
+          <thead className="text-xs uppercase tracking-wider text-ink/70">
             <tr><th className="py-2">LiteAPI id</th><th>Name</th><th>Town</th><th>Stars</th><th>Guest score</th></tr>
           </thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r.id} className="border-t border-stone-200 align-top">
+              <tr key={r.id} className="border-t border-line align-top">
                 <td className="py-2 font-mono text-xs">
                   {r.id}
-                  {findCurated(r.id) && <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 font-sans text-[10px] text-emerald-800">on list</span>}
+                  {findCurated(r.id) && <span className="ml-2 rounded bg-sand px-2 py-0.5 font-sans text-[10px] text-oxblood">on list</span>}
                 </td>
-                <td>{r.name}<span className="block text-xs text-stone-500">{r.address}</span></td>
+                <td>{r.name}<span className="block text-xs text-ink/70">{r.address}</span></td>
                 <td>{r.city}</td>
                 <td>{r.stars || "–"}</td>
                 <td>{r.rating ? `${r.rating}${r.reviewCount ? ` (${r.reviewCount})` : ""}` : "–"}</td>

@@ -6,6 +6,7 @@
  * 2. Add an entry below with your own notes. `region` must match a slug in regions.ts.
  * 3. Optional: set heroPhoto to an https URL you have rights to use. Without it, the card uses
  *    the best outdoor photo from the hotel's LiteAPI images.
+ * 4. Add its landing page copy and photos to hotel-pages.ts, and its coordinates to hotel-coords.ts.
  *
  * Parking notes come from the shortlist doc (16 Dec 2026). None is verified with the hotel yet.
  */
@@ -32,6 +33,7 @@ export const CURATED_HOTELS: CuratedHotel[] = [
     town: "Castelnuovo Berardenga",
     parking: { evidence: "medium", note: "Free uncovered self and valet parking, EV charging" },
     drives: ["SR222 Chiantigiana", "Crete Senesi loop"],
+    heroPhoto: "https://static.cupid.travel/hotels/ex_40b1ec82_z.jpg",
   },
   {
     liteapiIds: ["lp65d66"],
@@ -40,6 +42,7 @@ export const CURATED_HOTELS: CuratedHotel[] = [
     town: "Casole d'Elsa",
     parking: { evidence: "medium", note: "Free self and valet parking" },
     drives: ["Volterra and the SR68", "Colline Metallifere"],
+    heroPhoto: "https://static.cupid.travel/hotels/323501035.jpg",
   },
   {
     liteapiIds: ["lp6cdbd"],
@@ -48,6 +51,7 @@ export const CURATED_HOTELS: CuratedHotel[] = [
     town: "Castel San Pietro Terme",
     parking: { evidence: "medium", note: "Free self parking, coach-size bays, EV charging" },
     drives: ["Imola circuit", "Futa and Raticosa passes", "Maranello day trip"],
+    heroPhoto: "https://static.cupid.travel/hotels/565948438.jpg",
   },
   // Dolomites
   {
@@ -57,6 +61,7 @@ export const CURATED_HOTELS: CuratedHotel[] = [
     town: "Plose, Brixen",
     parking: { evidence: "strong", note: "Garage plus open and roofed car park, EV charging" },
     drives: ["Plose road", "Passo delle Erbe"],
+    heroPhoto: "https://static.cupid.travel/hotels/294328499.jpg",
   },
   {
     liteapiIds: ["lp655b1a84", "lp6747b"],
@@ -65,6 +70,7 @@ export const CURATED_HOTELS: CuratedHotel[] = [
     town: "Selva di Val Gardena",
     parking: { evidence: "strong", note: "Underground, roofed and open car park; free covered valet" },
     drives: ["Sella Ronda passes from the door"],
+    heroPhoto: "https://static.cupid.travel/hotels/48776831.jpg",
   },
   // Aman Rosa Alpina (San Cassiano) is on the shortlist but has no LiteAPI record as of 16 Dec 2026.
   // Provence
@@ -75,6 +81,7 @@ export const CURATED_HOTELS: CuratedHotel[] = [
     town: "Le Castellet",
     parking: { evidence: "strong", note: "Secure car park, valet, EV charging" },
     drives: ["Circuit Paul Ricard (1.5 km)", "Route des Crêtes"],
+    heroPhoto: "https://static.cupid.travel/hotels/ex_11d0f151_z.jpg",
   },
   {
     liteapiIds: ["lp464f1"],
@@ -83,6 +90,7 @@ export const CURATED_HOTELS: CuratedHotel[] = [
     town: "Moustiers-Sainte-Marie",
     parking: { evidence: "weak", note: "Free onsite self parking" },
     drives: ["Gorges du Verdon rim roads"],
+    heroPhoto: "https://static.cupid.travel/hotels/94321634.jpg",
   },
   {
     liteapiIds: ["lp7653a"],
@@ -91,6 +99,7 @@ export const CURATED_HOTELS: CuratedHotel[] = [
     town: "Gargas",
     parking: { evidence: "weak", note: "Private onsite parking" },
     drives: ["Mont Ventoux", "Gorges de la Nesque"],
+    heroPhoto: "https://static.cupid.travel/hotels/241829596.jpg",
   },
   // French Alps
   {
@@ -100,6 +109,7 @@ export const CURATED_HOTELS: CuratedHotel[] = [
     town: "Talloires, Lake Annecy",
     parking: { evidence: "weak", note: "Free onsite valet parking" },
     drives: ["Col de la Forclaz", "Col des Aravis"],
+    heroPhoto: "https://static.cupid.travel/hotels/47930270.jpg",
   },
 ];
 

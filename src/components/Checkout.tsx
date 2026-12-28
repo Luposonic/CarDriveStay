@@ -89,9 +89,9 @@ export function Checkout({ id, photo }: { id: string; photo?: string }) {
 
   const b = "booking" in step ? step.booking : undefined;
   const price = b ? b.prebookPrice ?? b.quotedPrice : undefined;
-  const tile = "rounded-2xl bg-stone-100/70 px-4 py-2.5 ring-1 ring-transparent transition focus-within:bg-white focus-within:ring-stone-900";
-  const label = "block text-[10px] font-medium uppercase tracking-[0.18em] text-stone-500";
-  const input = "mt-0.5 block w-full bg-transparent text-[15px] text-stone-900 outline-none";
+  const tile = "rounded bg-sand px-4 py-2.5 ring-1 ring-transparent transition focus-within:bg-white focus-within:ring-ink";
+  const label = "block font-mono text-[11px] uppercase tracking-[0.05em] text-ink/70";
+  const input = "mt-0.5 block w-full bg-transparent text-[15px] text-ink outline-none";
 
   const conversation = (
     <>
@@ -115,7 +115,7 @@ export function Checkout({ id, photo }: { id: string; photo?: string }) {
         <AssistantMessage meta="Sandbox test mode · no real card is charged">
           <p>I&apos;ve held this rate with the hotel at <strong className="font-medium">{money(price)}</strong>.</p>
           {step.priceChanged && (
-            <p className="rounded-2xl bg-amber-50 px-3 py-2 text-sm text-amber-900">
+            <p className="rounded bg-sand px-3 py-2 text-sm text-oxblood">
               The price changed from {money(b.quotedPrice)} to {money(price)} when I held the room. Only continue if that&apos;s fine.
             </p>
           )}
@@ -125,7 +125,7 @@ export function Checkout({ id, photo }: { id: string; photo?: string }) {
       {step.kind === "payment" && (
         <AssistantMessage meta="Sandbox test mode · no real card is charged">
           <p>Thanks. Pay on the right to confirm. Card details go straight to Nuitee&apos;s payment form, so Car Drive Stay never sees them.</p>
-          <p className="text-sm text-stone-500">Test card: 4242 4242 4242 4242, any future expiry, any 3-digit CVC.</p>
+          <p className="text-sm text-ink/70">Test card: 4242 4242 4242 4242, any future expiry, any 3-digit CVC.</p>
         </AssistantMessage>
       )}
     </>
@@ -139,24 +139,24 @@ export function Checkout({ id, photo }: { id: string; photo?: string }) {
   const canvas = (
     <div className="mx-auto max-w-xl pt-2 lg:pt-10">
       {step.kind === "details" ? (
-        <form action={submitDetails} className="rounded-[28px] border border-stone-200 bg-white p-6 shadow-[0_24px_60px_-24px_rgba(28,25,23,0.35)]">
+        <form action={submitDetails} className="rounded border border-line bg-white p-6">
           <h1 className="font-serif text-3xl tracking-tight">Lead guest</h1>
-          <p className="mt-1 text-sm text-stone-500">The name the hotel will check you in under.</p>
+          <p className="mt-1 text-sm text-ink/70">The name the hotel will check you in under.</p>
           <div className="mt-6 grid grid-cols-2 gap-2">
             <div className={tile}><label className={label} htmlFor="firstName">First name</label><input id="firstName" name="firstName" required autoComplete="given-name" className={input} /></div>
             <div className={tile}><label className={label} htmlFor="lastName">Last name</label><input id="lastName" name="lastName" required autoComplete="family-name" className={input} /></div>
             <div className={`${tile} col-span-2`}><label className={label} htmlFor="email">Email</label><input id="email" name="email" type="email" required autoComplete="email" className={input} /></div>
           </div>
-          <button className="mt-5 w-full rounded-full bg-stone-900 px-5 py-3 text-white transition hover:bg-stone-700">Continue to payment</button>
+          <button className="mt-5 w-full rounded bg-ink px-5 py-3 text-white transition hover:bg-oxblood">Continue to payment</button>
         </form>
       ) : step.kind === "payment" ? (
-        <div className="rounded-[28px] border border-stone-200 bg-white p-6 shadow-[0_24px_60px_-24px_rgba(28,25,23,0.35)]">
+        <div className="rounded border border-line bg-white p-6">
           <h1 className="font-serif text-3xl tracking-tight">Payment</h1>
-          <p className="mt-1 text-sm text-stone-500">Secure card form from Nuitee.</p>
+          <p className="mt-1 text-sm text-ink/70">Secure card form from Nuitee.</p>
           <div id="payment-element" className="mt-6" />
         </div>
       ) : step.kind === "loading" ? (
-        <div className="h-72 animate-pulse rounded-[28px] bg-stone-100" />
+        <div className="h-72 animate-pulse rounded bg-sand" />
       ) : null}
     </div>
   );

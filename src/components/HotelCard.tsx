@@ -1,87 +1,69 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import type { HotelResult } from "@/domain/hotel";
+import { hotelPageFor, hotelHref } from "@/domain/hotel-pages";
 import { getHotelContent } from "@/providers/liteapi/content";
-import { captionLabel } from "@/domain/photos";
+import { HotelPlate } from "@/components/HotelPlate";
+import { money } from "@/lib/format";
 
-function money(m: { amount: number; currency: string }) {
-  return new Intl.NumberFormat("en-GB", { style: "currency", currency: m.currency, maximumFractionDigits: 0 }).format(m.amount);
-}
-
+/** A search result: the site's hotel tile plus parking, drives and the live price. */
 export function HotelCard({ hotel, nights, checkin, checkout, adults, cars, region, eager }: {
   hotel: HotelResult; nights: number; checkin: string; checkout: string; adults: number; cars: number; region: string; eager?: boolean;
 }) {
-  const roomsHref = `/stays/${encodeURIComponent(hotel.supplierHotelId)}?${new URLSearchParams({ checkin, checkout, adults: String(adults), cars: String(cars), region, name: hotel.name })}`;
+  const query = { checkin, checkout, adults: String(adults), cars: String(cars) };
+  const roomsHref = `/stays/${encodeURIComponent(hotel.supplierHotelId)}?${new URLSearchParams({ ...query, region, name: hotel.name })}`;
   const offer = hotel.cheapest;
-  const Wrapper = offer ? "a" : "div";
-  return (
-    <Wrapper {...(offer ? { href: roomsHref } : {})}
-      className="group flex flex-col overflow-hidden rounded-3xl border border-stone-200 bg-white transition hover:-translate-y-0.5 hover:shadow-[0_18px_40px_-20px_rgba(28,25,23,0.35)]">
-      <div className="relative aspect-[3/2] overflow-hidden bg-stone-100">
-        <Suspense fallback={<Photo url={hotel.photoUrl} alt={hotel.name} eager={eager} />}>
-          <BestPhoto hotel={hotel} eager={eager} />
-        </Suspense>
-      </div>
-      <div className="flex flex-1 flex-col p-5">
-        <div className="flex items-start justify-between gap-3">
-          <h2 className="font-serif text-xl leading-snug">{hotel.name}</h2>
-          {hotel.stars ? <span className="shrink-0 pt-1 text-xs text-stone-500">{hotel.stars}★</span> : null}
-        </div>
-        <p className="mt-1 text-sm text-stone-500">{[hotel.address, hotel.city].filter(Boolean).join(", ") || "Address not supplied"}</p>
-        {hotel.curated && (
-          <div className="mt-3 space-y-1 text-xs text-stone-600">
-            <p><span className="font-medium text-stone-800">Parking:</span> {hotel.curated.parking.note}</p>
-            <p><span className="font-medium text-stone-800">Drives:</span> {hotel.curated.drives.join(" · ")}</p>
-          </div>
-        )}
-        {hotel.reviewScore ? (
-          <p className="mt-1 text-xs text-stone-500">Guest score {hotel.reviewScore}{hotel.reviewCount ? ` (${hotel.reviewCount})` : ""}</p>
-        ) : null}
-        <div className="mt-auto flex items-end justify-between gap-3 pt-5">
-          {offer ? (
+  const page = hotelPageFor(hotel.supplierHotelId)?.page;
+  const plate = {
+    href: hotelHref(hotel.supplierHotelId, query) ?? (offer ? roomsHref : undefined),
+    name: hotel.name,
+    caption: page?.area ?? hotel.city ?? hotel.address ?? "",
+    tag: page?.parkingTag,
+    aspect: "aspect-[4/3]",
+    sizes: "(min-width: 1536px) 22vw, (min-width: 1024px) 32vw, (min-width: 640px) 50vw, 100vw",
+    eager,
+  };
+  const body = (
+    <>
+      {hotel.curated && (
+        <dl className="mt-2 space-y-1 text-sm leading-relaxed text-ink/80">
+          <div><dt className="inline text-ink">Parking:</dt> <dd className="inline">{hotel.curated.parking.note}</dd></div>
+          <div><dt className="inline text-ink">Drives:</dt> <dd className="inline">{hotel.curated.drives.join(" · ")}</dd></div>
+        </dl>
+      )}
+      {(hotel.stars || hotel.reviewScore) && (
+        <p className="mt-2 text-[13px] text-ink/70">
+          {[hotel.stars && `${hotel.stars}★`, hotel.reviewScore && `Guest score ${hotel.reviewScore}${hotel.reviewCount ? ` (${hotel.reviewCount})` : ""}`].filter(Boolean).join(" · ")}
+        </p>
+      )}
+      <div className="mt-4 flex items-end justify-between gap-3">
+        {offer ? (
+          <>
             <div>
-              <p className="text-2xl">{money(offer.total)}</p>
-              <p className="text-xs text-stone-500">
+              <p className="text-2xl">{money(offer.total, 0)}</p>
+              <p className="text-[13px] text-ink/70">
                 {nights} night{nights > 1 ? "s" : ""}{cars > 1 ? ` · ${cars} rooms` : ""} ·{" "}
                 {offer.refundable === true ? "Refundable" : offer.refundable === false ? "Non-refundable" : "Terms unknown"}
               </p>
             </div>
-          ) : (
-            <p className="text-sm text-stone-500">No rate for these dates.</p>
-          )}
-          {offer && (
-            <span className="rounded-full bg-stone-900 px-4 py-2 text-sm text-white transition group-hover:bg-stone-700">See rooms</span>
-          )}
-        </div>
-      </div>
-    </Wrapper>
-  );
-}
-
-/** Swap in the best outdoor or exterior photo once the hotel's image list arrives (cached for a day). */
-async function BestPhoto({ hotel, eager }: { hotel: HotelResult; eager?: boolean }) {
-  const content = await getHotelContent(hotel.supplierHotelId);
-  const hero = hotel.curated?.heroPhoto;
-  // A hand-picked hero photo wins; otherwise the outdoor-first ranking.
-  const best = hero ? { url: hero, caption: undefined, kind: "outdoor" as const } : content?.photos[0];
-  const free = content?.parking?.toUpperCase() === "FREE";
-  return (
-    <>
-      <Photo url={best?.url ?? hotel.photoUrl} alt={best?.caption ? `${hotel.name}: ${best.caption}` : hotel.name} eager={eager} />
-      <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-        {best && (best.kind === "outdoor" || best.kind === "view") && best.caption && <Chip>{captionLabel(best.caption)}</Chip>}
-        {free && <Chip>Free parking</Chip>}
+            <Link href={roomsHref} aria-label={`See rooms at ${hotel.name}`} className="shrink-0 rounded bg-ink px-4 py-2 text-sm text-white transition hover:bg-oxblood">See rooms</Link>
+          </>
+        ) : (
+          <p className="text-sm text-ink/70">No rate for these dates.</p>
+        )}
       </div>
     </>
   );
-}
 
-function Photo({ url, alt, eager }: { url?: string; alt: string; eager?: boolean }) {
-  if (!url) return <div className="flex h-full items-center justify-center text-xs text-stone-400">No photo supplied</div>;
-  // Supplier CDN hosts vary, so a plain img rather than next/image.
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={url} alt={alt} loading={eager ? "eager" : "lazy"} className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]" />;
-}
-
-function Chip({ children }: { children: React.ReactNode }) {
-  return <span className="rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-medium text-stone-800 backdrop-blur">{children}</span>;
+  const known = page?.photos[0] ?? (hotel.curated?.heroPhoto ? { url: hotel.curated.heroPhoto, alt: hotel.name } : undefined);
+  if (known) return <HotelPlate {...plate} photo={known}>{body}</HotelPlate>;
+  const fallback = hotel.photoUrl ? { url: hotel.photoUrl, alt: hotel.name } : undefined;
+  return (
+    <Suspense fallback={<HotelPlate {...plate} photo={fallback}>{body}</HotelPlate>}>
+      {/* No chosen photo yet: use the outdoor-first ranking of the supplier's images (cached for a day). */}
+      {getHotelContent(hotel.supplierHotelId).then((c) => (
+        <HotelPlate {...plate} photo={c?.photos[0] ? { url: c.photos[0].url, alt: c.photos[0].caption ? `${hotel.name}: ${c.photos[0].caption}` : hotel.name } : fallback}>{body}</HotelPlate>
+      ))}
+    </Suspense>
+  );
 }

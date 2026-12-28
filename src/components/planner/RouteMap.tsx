@@ -39,7 +39,7 @@ export function RouteMap({ hotels, stops, onLegs, onAdd }: {
         m.addLayer({ id: "route-casing", type: "line", source: "route", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#ffffff", "line-width": 7 } });
         m.addLayer({
           id: "route", type: "line", source: "route", layout: { "line-join": "round", "line-cap": "round" },
-          paint: { "line-color": "#1c1917", "line-width": 3.5, "line-dasharray": ["case", ["==", ["get", "approx"], true], ["literal", [2, 2]], ["literal", [1, 0]]] },
+          paint: { "line-color": "#32302b", "line-width": 3.5, "line-dasharray": ["case", ["==", ["get", "approx"], true], ["literal", [2, 2]], ["literal", [1, 0]]] },
         });
         setReady(true);
       });
@@ -71,15 +71,15 @@ export function RouteMap({ hotels, stops, onLegs, onAdd }: {
         const el = document.createElement("button");
         el.type = "button";
         el.title = h.name;
-        el.className = "h-3.5 w-3.5 rounded-full border-2 border-white bg-stone-400 shadow";
+        el.className = "h-3.5 w-3.5 rounded-full border-2 border-white bg-ink/40 shadow";
         const pop = document.createElement("div");
         pop.className = "space-y-1.5 p-0.5 text-[13px]";
         const name = document.createElement("p");
-        name.className = "font-medium text-stone-900";
+        name.className = "font-medium text-ink";
         name.textContent = h.name;
         const add = document.createElement("button");
         add.type = "button";
-        add.className = "rounded-full bg-stone-900 px-3 py-1 text-xs text-white";
+        add.className = "rounded bg-ink px-3 py-1 text-xs text-white";
         add.textContent = "Add to tour";
         add.onclick = () => cb.current.onAdd(h.id);
         pop.append(name, add);
@@ -88,7 +88,7 @@ export function RouteMap({ hotels, stops, onLegs, onAdd }: {
       stops.forEach((s, i) => {
         const el = document.createElement("div");
         el.title = s.name;
-        el.className = "flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-stone-900 text-xs font-semibold text-white shadow-lg";
+        el.className = "flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-ink text-xs font-semibold text-white shadow-lg";
         el.textContent = String(i + 1);
         markers.current.push(new ml.Marker({ element: el }).setLngLat([s.lng, s.lat]).addTo(m));
       });
@@ -139,15 +139,15 @@ export function RouteMap({ hotels, stops, onLegs, onAdd }: {
 
   const routing = stops.length < 2 ? "idle" : routed.key !== stopKey ? "loading" : routed.ok ? "ok" : "fallback";
   return (
-    <div className="relative h-full w-full overflow-hidden rounded-3xl border border-stone-200 bg-stone-100">
+    <div className="relative h-full w-full overflow-hidden rounded border border-line bg-sand">
       <div ref={box} className="h-full w-full" />
       {routing === "loading" && <Badge>Working out the driving route…</Badge>}
       {routing === "fallback" && <Badge>Couldn&apos;t load the driving route. Showing straight lines.</Badge>}
-      {!ready && <div className="absolute inset-0 flex items-center justify-center text-sm text-stone-500">Loading map…</div>}
+      {!ready && <div className="absolute inset-0 flex items-center justify-center text-sm text-ink/70">Loading map…</div>}
     </div>
   );
 }
 
 function Badge({ children }: { children: React.ReactNode }) {
-  return <span className="absolute top-3 left-3 rounded-full bg-white/95 px-3 py-1 text-[11px] text-stone-700 shadow">{children}</span>;
+  return <span className="absolute top-3 left-3 rounded bg-white/95 px-3 py-1 text-[11px] text-ink/80 shadow">{children}</span>;
 }

@@ -101,3 +101,9 @@
 - Declined-card and 3DS paths not exercised yet (Stripe test cards 4000 0000 0000 0002 / 3220).
 - 409 / 503 / timeout paths are coded per docs but not provoked.
 - Booking store is JSON files; move to Postgres before anything shared.
+
+## 2026-12-28: Restyle to the Stitch design
+- Palette cut to five colours (ink, oxblood, cream, sand, line) in `globals.css`; Playfair, Alata and Spline Sans Mono via next/font.
+- New pages: `/hotels`, `/hotels/[slug]` (one per curated hotel, copy and photos in `src/domain/hotel-pages.ts`) and `/about`.
+- `(site)` route group carries the footer; search, planner and checkout stay full-height without it.
+- LiteAPI photos go through next/image (`static.cupid.travel`), with few sizes to stay inside Vercel's free quota.

@@ -35,14 +35,14 @@ export function BookingStatus({ id }: { id: string }) {
   }, [id]);
 
   const card = (title: string, body: React.ReactNode, pending = false) => (
-    <div className="mx-auto mt-10 max-w-md rounded-[28px] border border-stone-200 bg-white p-7 text-center shadow-[0_24px_60px_-24px_rgba(28,25,23,0.35)]">
+    <div className="mx-auto mt-10 max-w-md rounded border border-line bg-white p-7 text-center">
       {pending && (
         <span className="mx-auto mb-4 flex w-fit gap-1" aria-hidden>
-          {[0, 150, 300].map((d) => <span key={d} className="h-2 w-2 animate-pulse rounded-full bg-stone-400" style={{ animationDelay: `${d}ms` }} />)}
+          {[0, 150, 300].map((d) => <span key={d} className="h-2 w-2 animate-pulse rounded-full bg-ink/40" style={{ animationDelay: `${d}ms` }} />)}
         </span>
       )}
       <h1 className="font-serif text-2xl tracking-tight">{title}</h1>
-      <div className="mt-2 text-sm text-stone-600">{body}</div>
+      <div className="mt-2 text-sm text-ink/80">{body}</div>
     </div>
   );
 
