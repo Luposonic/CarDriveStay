@@ -6,7 +6,7 @@ import { dateRange } from "@/components/Chat";
 import { HotelPhoto } from "@/components/HotelPhoto";
 import type { Leg } from "@/components/planner/map-hooks";
 import {
-  activeStays, addStay, basketTotal, findClash, fitsTrip, nextStop, searchHref, stayKey, totalNights, tripSpan,
+  activeStays, addStay, basketTotal, findClash, fitsTrip, nextStop, searchHref, stayKey, stretchStay, totalNights, tripSpan,
   type StayDates, type TourStay, type Trip,
 } from "@/domain/basket";
 import { hotelPageFor } from "@/domain/hotel-pages";
@@ -17,6 +17,7 @@ import type { TourOffer } from "@/providers/liteapi/tour-rates";
 import { HotelModal } from "./HotelModal";
 import { Modal } from "./Modal";
 import { SplitMap, type Pin } from "./SplitMap";
+import { StayLonger } from "./StayLonger";
 import { saveTrip, updateTour, useTour } from "./store";
 import { TripBar } from "./TripBar";
 
@@ -56,6 +57,10 @@ export function TourSearch({ trip: searched, hotels, openHotel }: { trip: Trip; 
     return () => setAdded(undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Keep the saved trip in step when its dates are edited, so the review knows how many nights to expect.
+  const tripKey = stays.length ? JSON.stringify(trip) : "";
+  useEffect(() => { if (tripKey) saveTrip(JSON.parse(tripKey)); }, [tripKey]);
 
   const byId = new Map(hotels.map((h) => [h.id, h]));
   const onTour = new Map(stays.map((s) => [idOf(s), s]));
@@ -130,6 +135,7 @@ export function TourSearch({ trip: searched, hotels, openHotel }: { trip: Trip; 
     const limit = [trip.checkout, ...stays.filter((s) => idOf(s) !== o.hotelId && s.checkin > o.checkin).map((s) => s.checkin)].sort()[0];
     return Math.max(nightsBetween(o.checkin, o.checkout), nightsBetween(o.checkin, limit));
   };
+  const longer = added && stretchStay(stays, added, trip);
   const opened = open && byId.get(open.hotelId);
   const driveText = (d: Drive) => <DriveLine key={d.to} from={byId.get(d.from)!.name} to={byId.get(d.to)!.name} d={d} />;
   const card = (h: TourHotel, i: number) => (
@@ -237,7 +243,7 @@ export function TourSearch({ trip: searched, hotels, openHotel }: { trip: Trip; 
             <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white px-5 py-3 lg:static lg:z-auto lg:px-8">
               <div className="flex items-center justify-between gap-4">
                 <p className="text-sm text-ink/70">{plural(stays.length, "hotel")} · {plural(totalNights(stays), "night")}{total && <span className="block text-xl text-ink">{money(total)}</span>}</p>
-                <Link href="/tour" className="shrink-0 rounded bg-ink px-5 py-3 text-white transition hover:bg-oxblood">Review and book</Link>
+                <Link href="/tour" className="shrink-0 rounded bg-ink px-5 py-3 text-white transition hover:bg-oxblood">{next ? "Review tour" : "Review and book"}</Link>
               </div>
             </div>
           )}
@@ -262,12 +268,21 @@ export function TourSearch({ trip: searched, hotels, openHotel }: { trip: Trip; 
                 : "Every night of your trip now has a hotel."}
             </p>
             {clash && <p className="mt-3 text-sm text-oxblood">{clash[0].hotelName} and {clash[1].hotelName} overlap. Remove one before you book.</p>}
-            <div className={`mt-5 flex gap-2.5 ${next ? "flex-col" : "flex-col-reverse"}`}>
-              <button type="button" onClick={next ? another : addNight}
-                className={`cursor-pointer rounded px-5 py-3 transition ${next ? "bg-ink text-white hover:bg-oxblood" : "border border-line bg-white hover:border-ink"}`}>
-                {next ? "Add another hotel" : "Add a night and another hotel"}
-              </button>
-              <Link href="/tour" className={`rounded px-5 py-3 text-center transition ${next ? "border border-line bg-white hover:border-ink" : "bg-ink text-white hover:bg-oxblood"}`}>Finish selection and book</Link>
+            <div className="mt-5 flex flex-col gap-2.5">
+              {next ? (
+                <>
+                  <button type="button" onClick={another} className="cursor-pointer rounded bg-ink px-5 py-3 text-white transition hover:bg-oxblood">Add another hotel</button>
+                  {longer && (
+                    <StayLonger key={longer.checkout} stay={added} dates={longer} tripNights={tripNights} onStay={add}
+                      onChooseRoom={() => { setAdded(undefined); setOpen({ hotelId: idOf(added), ...longer }); }} />
+                  )}
+                </>
+              ) : (
+                <>
+                  <Link href="/tour" className="rounded bg-ink px-5 py-3 text-center text-white transition hover:bg-oxblood">Finish selection and book</Link>
+                  <button type="button" onClick={addNight} className="cursor-pointer rounded border border-line bg-white px-5 py-3 transition hover:border-ink">Add a night and another hotel</button>
+                </>
+              )}
             </div>
           </div>
         </Modal>

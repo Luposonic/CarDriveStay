@@ -5,17 +5,19 @@ import { useRouter } from "next/navigation";
 import { dateRange } from "@/components/Chat";
 import { HotelPhoto } from "@/components/HotelPhoto";
 import { RouteMap, type Leg } from "@/components/planner/RouteMap";
-import { basketTotal, findClash, nextStop, searchHref, stayKey, totalNights, tripSpan, type TourStay } from "@/domain/basket";
+import { basketTotal, findClash, nextStop, searchHref, stayKey, stretchStay, totalNights, tripSpan, type TourStay } from "@/domain/basket";
 import { hotelPageFor } from "@/domain/hotel-pages";
 import { addDays, nightsBetween, primaryId, type TourHotel } from "@/domain/tour";
 import { formatDay, hm, money } from "@/lib/format";
 import { CheckoutButton } from "./CheckoutButton";
 import { ContactLine, type Contact } from "./ContactLine";
-import { tripFor, updateTour, useTour } from "./store";
+import { trimTrip, tripFor, updateTour, useTour } from "./store";
 import { Timeline } from "./Timeline";
 
 export type { Contact };
 const plural = (n: number, w: string) => `${n} ${w}${n > 1 ? "s" : ""}`;
+
+const choice = "rounded border border-line px-4 py-2.5 transition hover:border-ink";
 
 /** Before checkout, a review with one row per hotel and the total always in view. Once booked, a day-by-day itinerary. */
 export function TourBuilder({ hotels, contacts }: { hotels: TourHotel[]; contacts: Record<string, Contact> }) {
@@ -56,6 +58,12 @@ function Review({ stays, hotels, contacts }: { stays: TourStay[]; hotels: TourHo
   const nights = totalNights(stays);
   const drive = legs?.length ? legs.reduce((a, l) => ({ km: a.km + l.km, minutes: a.minutes + l.minutes })) : undefined;
 
+  const tripNights = nightsBetween(trip.checkin, trip.checkout);
+  const day = (iso: string) => formatDay(iso, { weekday: "long", day: "numeric", month: "long" });
+  // Ways to settle nights without a hotel: the stay just before them runs on, or the trip ends where the hotels do.
+  const before = free && stays.filter((s) => !s.booked && s.checkout === free.checkin).at(-1);
+  const longerStay = before && stretchStay(stays, before, trip);
+  const canTrim = !!free && !nextStop(stays, span);
   const known = placed.length === stays.length ? legs : undefined;
   const contactFor = (s: TourStay) => contacts[primaryId(s.hotelId) ?? s.hotelId];
 
@@ -90,12 +98,22 @@ function Review({ stays, hotels, contacts }: { stays: TourStay[]; hotels: TourHo
                     onRemove={() => { setStop(undefined); updateTour((all) => all.filter((x) => stayKey(x) !== stayKey(s))); }} />
                 ))}
               </ol>
-              <Link href={addHref} className="mt-8 block rounded border border-dashed border-line px-5 py-5 text-center transition hover:border-ink">
-                <span className="block font-serif text-xl">Add another hotel</span>
-                <span className="mt-0.5 block text-sm text-ink/70">
-                  {free ? `For ${formatDay(next.checkin, { weekday: "long", day: "numeric", month: "long" })}, which has no hotel yet` : "Makes your trip a night longer"}
-                </span>
-              </Link>
+              {free ? (
+                <section aria-labelledby="gap" className="mt-8 rounded border border-line bg-white p-5">
+                  <h2 id="gap" className="font-serif text-2xl leading-snug">{plural(tripNights - nights, "night")} still {tripNights - nights > 1 ? "need" : "needs"} a hotel</h2>
+                  <p className="mt-1 text-sm leading-relaxed text-ink/70">Your trip is {plural(tripNights, "night")}, {dateRange(trip.checkin, trip.checkout)}. Next without a hotel: {day(free.checkin)}.</p>
+                  <div className="mt-4 flex flex-wrap gap-2.5 text-sm">
+                    <Link href={addHref} className={choice}>Add another hotel</Link>
+                    {before && longerStay && <Link href={searchHref(trip, { ...before, ...longerStay })} className={choice}>Stay {nightsBetween(longerStay.checkin, longerStay.checkout)} nights at {before.hotelName}</Link>}
+                    {canTrim && <button type="button" onClick={() => trimTrip(stays)} className={`cursor-pointer ${choice}`}>Shorten the trip to {plural(nights, "night")}</button>}
+                  </div>
+                </section>
+              ) : (
+                <Link href={addHref} className="mt-8 block rounded border border-dashed border-line px-5 py-5 text-center transition hover:border-ink">
+                  <span className="block font-serif text-xl">Add another hotel</span>
+                  <span className="mt-0.5 block text-sm text-ink/70">Makes your trip a night longer</span>
+                </Link>
+              )}
               {stays.length > 1 && <p className="mt-5 text-sm leading-relaxed text-ink/70">Each hotel takes its own payment, one after the other. We check every room is still free before the first.</p>}
             </>
           )}
@@ -107,10 +125,12 @@ function Review({ stays, hotels, contacts }: { stays: TourStay[]; hotels: TourHo
             {stop && <p role="alert" className="mb-2 text-sm text-oxblood">{stop.message}</p>}
             <div className="flex items-center justify-between gap-4">
               <p className="text-sm text-ink/70">
-                Total for {plural(nights, "night")}{drive && <span className="hidden sm:inline"> · about {hm(drive.minutes)} driving, {drive.km} km</span>}
+                {free ? `${nights} of ${plural(tripNights, "night")} so far` : `Total for ${plural(nights, "night")}`}{drive && <span className="hidden sm:inline"> · about {hm(drive.minutes)} driving, {drive.km} km</span>}
                 <span className="block text-2xl text-ink">{total ? money(total) : "Mixed currencies"}</span>
               </p>
-              <CheckoutButton onStop={setStop} disabled={!!clash} className="shrink-0"><span className="hidden sm:inline">Continue to checkout</span><span className="sm:hidden">Checkout</span></CheckoutButton>
+              {free ? <Link href={addHref} className="shrink-0 rounded bg-ink px-5 py-3 text-white transition hover:bg-oxblood">Add another hotel</Link> : (
+                <CheckoutButton onStop={setStop} disabled={!!clash} className="shrink-0"><span className="hidden sm:inline">Continue to checkout</span><span className="sm:hidden">Checkout</span></CheckoutButton>
+              )}
             </div>
           </div>
         )}

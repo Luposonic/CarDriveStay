@@ -59,7 +59,22 @@ type LiteFetchOptions = {
   timeoutMs?: number;
 };
 
+const RATE_LIMIT_WAITS = [700, 1500];
+
+/** Price lookups wait and try again when LiteAPI is rate limiting. Nothing else does: a booking must never be sent twice. */
 export async function liteFetch<T>(path: string, opts: LiteFetchOptions): Promise<T> {
+  for (const wait of path === "/hotels/rates" ? RATE_LIMIT_WAITS : []) {
+    try {
+      return await send<T>(path, opts);
+    } catch (e) {
+      if (!(e instanceof LiteApiError) || e.status !== 429) throw e;
+      await new Promise((r) => setTimeout(r, wait));
+    }
+  }
+  return send<T>(path, opts);
+}
+
+async function send<T>(path: string, opts: LiteFetchOptions): Promise<T> {
   const { apiKey, baseUrl, bookBaseUrl } = liteApiConfig();
   const url = new URL((opts.host === "book" ? bookBaseUrl : baseUrl) + path);
   for (const [k, v] of Object.entries(opts.query ?? {})) {

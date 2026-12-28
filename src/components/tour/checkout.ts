@@ -1,8 +1,8 @@
 "use client";
-import { stayKey, type TourStay } from "@/domain/basket";
+import { nextStop, stayKey, type TourStay } from "@/domain/basket";
 import { splitOccupancies } from "@/lib/search-params";
 import type { PublicBooking } from "@/server/http";
-import { readTour, updateTour } from "./store";
+import { readTour, tripFor, updateTour } from "./store";
 
 export type CheckoutResult =
   | { kind: "go"; href: string }
@@ -50,6 +50,9 @@ export async function startCheckout(): Promise<CheckoutResult> {
     else started.push({ stay, booking });
   }
   if (!started.length) return { kind: "stop", message: "Every hotel on this tour is already booked.", gone: [] };
+
+  const stays = readTour();
+  if (nextStop(stays, tripFor(stays))) return { kind: "stop", message: "Some nights of your trip have no hotel yet. Add one, stay longer, or shorten the trip before you pay.", gone: [] };
 
   if (started.length > 1) {
     const checks = await Promise.all(started.map(async ({ stay, booking }) => ({ stay, ...(await post(`/api/bookings/${booking.id}/prebook`)) })));

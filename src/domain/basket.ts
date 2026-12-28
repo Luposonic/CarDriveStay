@@ -95,6 +95,12 @@ export function nextStop(stays: TourStay[], trip: StayDates, nights = DEFAULT_NI
   return { checkin, checkout: checkout < limit ? checkout : limit };
 }
 
+/** The same stay run on through the free nights after it, or undefined when there are none. */
+export function stretchStay(stays: TourStay[], stay: TourStay, trip: StayDates): StayDates | undefined {
+  const checkout = [trip.checkout, ...stays.map((s) => s.checkin).filter((d) => d >= stay.checkout)].sort()[0];
+  return checkout > stay.checkout ? { checkin: stay.checkin, checkout } : undefined;
+}
+
 export const totalNights = (stays: StayDates[]) => stays.reduce((n, s) => n + nightsBetween(s.checkin, s.checkout), 0);
 
 /** The split hotel list and map for a trip, optionally with one hotel already open on its own dates. */

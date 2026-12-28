@@ -48,6 +48,12 @@ export function saveTrip(trip: Trip) {
   try { localStorage.setItem(TRIP_KEY, JSON.stringify(trip)); } catch {}
 }
 
+/** End (or start) the trip where its hotels do, giving up the nights without one. */
+export function trimTrip(stays: TourStay[]) {
+  saveTrip({ ...tripFor(stays), ...tripSpan(stays) });
+  updateTour((all) => [...all]); // the trip isn't part of the tour, so prompt a re-render
+}
+
 /** The trip a tour belongs to. Falls back to the tour's own dates when no search was saved. */
 export function tripFor(stays: TourStay[]): Trip {
   let saved: Partial<Trip> = {};

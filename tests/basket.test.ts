@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addStay, basketTotal, findClash, fitsTrip, nextCheckin, nextStop, searchHref, tripSpan, tourDays, type TourStay } from "@/domain/basket";
+import { addStay, basketTotal, findClash, fitsTrip, nextCheckin, nextStop, searchHref, stretchStay, tripSpan, tourDays, type TourStay } from "@/domain/basket";
 
 const stay = (hotelId: string, checkin: string, checkout: string, p: Partial<TourStay> = {}): TourStay => ({
   hotelId, hotelName: hotelId, region: "tuscany", checkin, checkout, adults: 2, cars: 1, offerId: `${hotelId}-offer`,
@@ -86,5 +86,16 @@ describe("trips", () => {
   it("swaps a room chosen from a duplicate supplier record of the same hotel", () => {
     const first = stay("lp655b1a84", "2027-05-10", "2027-05-11");
     expect(addStay([first], { ...first, hotelId: "lp6747b", checkout: "2027-05-12" }, today)).toHaveLength(1);
+  });
+});
+
+describe("stretchStay", () => {
+  it("runs a stay on to the end of the trip, or to the next hotel", () => {
+    expect(stretchStay([a], a, trip)).toEqual({ checkin: "2027-05-10", checkout: "2027-05-15" });
+    expect(stretchStay([a, stay("c", "2027-05-13", "2027-05-15")], a, trip)).toEqual({ checkin: "2027-05-10", checkout: "2027-05-13" });
+  });
+  it("has nothing to offer when the next night is taken or the trip is over", () => {
+    expect(stretchStay([a, b], a, trip)).toBeUndefined();
+    expect(stretchStay([a], a, { checkin: a.checkin, checkout: a.checkout })).toBeUndefined();
   });
 });
