@@ -6,7 +6,7 @@ import { HotelPlate } from "@/components/HotelPlate";
 import { SendButton } from "@/components/SendButton";
 import { hotelHref, hotelPageFor } from "@/domain/hotel-pages";
 import { RouteMap, type Leg } from "./RouteMap";
-import { money } from "@/lib/format";
+import { hm, money } from "@/lib/format";
 import { MAX_ADULTS, MAX_CARS, MAX_PER_ROOM } from "@/lib/search-params";
 import {
   MAX_STOPS, appendStop, emptyTour, moveStop, nightsBetween, removeStop, setNights, setStart,
@@ -262,7 +262,7 @@ function Itinerary({ tour, setTour, byId, legs, rates, photos }: {
                           <p className="text-[11px] text-ink/70">{tour.cars > 1 ? `${tour.cars} rooms · ` : ""}{r.offer.refundable === true ? "Refundable" : r.offer.refundable === false ? "Non-refundable" : "Terms unknown"}</p>
                         </>
                       ) : <p className="max-w-28 text-xs text-ink/70">{r.error ?? "No rate for these dates"}</p>}
-                    {book && <a href={book} className="mt-1.5 inline-block rounded bg-ink px-3 py-1 text-xs text-white hover:bg-oxblood">Book</a>}
+                    {book && <a href={book} className="mt-1.5 inline-block rounded bg-ink px-3 py-1 text-xs text-white hover:bg-oxblood">Choose room</a>}
                   </div>
                 </div>
               </li>
@@ -274,7 +274,7 @@ function Itinerary({ tour, setTour, byId, legs, rates, photos }: {
       {tour.stops.length > 0 && (
         <div className="mt-5 flex items-end justify-between border-t border-line pt-4 text-sm">
           <p className="max-w-md text-xs text-ink/70">
-            Each stay is booked separately for now. Drive times come from OpenStreetMap routing and are a guide only.
+            Choose a room at each hotel to add it to your booking. Drive times come from OpenStreetMap routing and are a guide only.
           </p>
           <div className="text-right">
             {loading ? <p className="text-xs text-ink/60">Totting up…</p> : total !== undefined ? (
@@ -334,10 +334,4 @@ function IconBtn({ label, onClick, disabled, children }: { label: string; onClic
       {children}
     </button>
   );
-}
-
-function hm(min: number) {
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  return h ? `${h} h${m ? ` ${m} min` : ""}` : `${m} min`;
 }

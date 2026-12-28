@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { getBooking } from "@/server/booking-store";
 import { stayPhoto } from "@/server/stay-photo";
 import { AppShell, AssistantMessage, Thinking, UserBubble, dateRange } from "@/components/Chat";
+import { TourNext } from "@/components/tour/TourLinks";
 import { nightsBetween, partyLabel } from "@/components/BookingSummary";
 import { money } from "@/lib/format";
 
@@ -43,9 +44,9 @@ async function Confirmation({ params }: PageProps<"/confirmation/[id]">) {
         </>
       }
       composer={
-        <Link href="/" className="flex items-center justify-center rounded border border-line bg-white px-5 py-3 text-sm transition hover:border-ink">
+        <TourNext bookingId={id}><Link href="/" className="flex items-center justify-center rounded border border-line bg-white px-5 py-3 text-sm transition hover:border-ink">
           Plan another drive
-        </Link>
+        </Link></TourNext>
       }
       canvas={
         <article className="mx-auto max-w-2xl overflow-hidden rounded border border-line bg-white lg:mt-6">

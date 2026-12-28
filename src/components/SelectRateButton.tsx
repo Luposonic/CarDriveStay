@@ -1,39 +1,19 @@
 "use client";
-import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { addStay, type TourStay } from "@/domain/basket";
+import { updateTour } from "@/components/tour/store";
 
-export function SelectRateButton(props: {
-  hotelId: string; hotelName: string; offerId: string; checkin: string; checkout: string; occupancies: { adults: number }[];
-  shown: { total: { amount: number; currency: string }; roomName: string; boardName?: string; cancellation: string };
-}) {
+/** Choosing a room adds it to the visitor's tour, then shows the tour on the map. */
+export function SelectRateButton({ stay }: { stay: TourStay }) {
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-
-  async function select() {
-    setBusy(true);
-    setError(undefined);
-    const res = await fetch("/api/bookings", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(props),
-    });
-    const body = await res.json();
-    if (!res.ok) {
-      setError(body.error ?? "Could not start booking");
-      setBusy(false);
-      return;
-    }
-    router.push(`/booking/${body.id}`);
-  }
-
   return (
-    <div>
-      <button onClick={select} disabled={busy}
-        className="rounded bg-ink px-5 py-2 text-sm text-white transition hover:bg-oxblood disabled:opacity-50">
-        {busy ? "Checking…" : "Select"}
-      </button>
-      {error && <p className="mt-1 text-xs text-oxblood">{error}</p>}
-    </div>
+    <button type="button" aria-label={`Add ${stay.roomName} to tour`}
+      onClick={() => {
+        updateTour((all) => addStay(all, stay, new Date().toISOString().slice(0, 10)));
+        router.push("/tour");
+      }}
+      className="shrink-0 cursor-pointer rounded bg-ink px-5 py-2 text-sm text-white transition hover:bg-oxblood">
+      Add to tour
+    </button>
   );
 }

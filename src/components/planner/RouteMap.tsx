@@ -14,8 +14,12 @@ const OSRM = "https://router.project-osrm.org/route/v1/driving/";
  * Map of every curated hotel, with the tour's stops numbered and joined by the driving route.
  * Reports each leg's driving time, or null when routing failed and straight lines are shown.
  */
-export function RouteMap({ hotels, stops, onLegs, onAdd }: {
+export function RouteMap({ hotels, stops, onLegs, onAdd, addLabel = "Add to tour", named }: {
   hotels: Pt[]; stops: Pt[]; onLegs: (legs: Leg[] | null) => void; onAdd: (id: string) => void;
+  /** Button text in the pop-up for hotels not on the tour. */
+  addLabel?: string;
+  /** Show each stop's hotel name beside its pin. */
+  named?: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MLMap | null>(null);
@@ -49,6 +53,8 @@ export function RouteMap({ hotels, stops, onLegs, onAdd }: {
       cancelled = true;
       map.current?.remove();
       map.current = null;
+      // Next keeps a page it navigates away from and re-runs its effects on return, so the new map must load again.
+      setReady(false);
     };
   }, []);
 
@@ -80,7 +86,7 @@ export function RouteMap({ hotels, stops, onLegs, onAdd }: {
         const add = document.createElement("button");
         add.type = "button";
         add.className = "rounded bg-ink px-3 py-1 text-xs text-white";
-        add.textContent = "Add to tour";
+        add.textContent = addLabel;
         add.onclick = () => cb.current.onAdd(h.id);
         pop.append(name, add);
         markers.current.push(new ml.Marker({ element: el }).setLngLat([h.lng, h.lat]).setPopup(new ml.Popup({ offset: 10, closeButton: false }).setDOMContent(pop)).addTo(m));
@@ -90,6 +96,13 @@ export function RouteMap({ hotels, stops, onLegs, onAdd }: {
         el.title = s.name;
         el.className = "flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-ink text-xs font-semibold text-white shadow-lg";
         el.textContent = String(i + 1);
+        if (named) {
+          const tag = document.createElement("span");
+          tag.className = "absolute top-1/2 left-full ml-1.5 -translate-y-1/2 whitespace-nowrap rounded-[3px] bg-oxblood px-2 py-1 text-xs font-normal text-white";
+          tag.textContent = s.name;
+          el.classList.replace("bg-ink", "bg-oxblood");
+          el.append(tag);
+        }
         markers.current.push(new ml.Marker({ element: el }).setLngLat([s.lng, s.lat]).addTo(m));
       });
       const frame = stops.length ? stops : hotels;

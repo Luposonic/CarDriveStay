@@ -14,6 +14,7 @@ import { hotelHref, hotelPageFor } from "@/domain/hotel-pages";
 import { HotelPhoto } from "@/components/HotelPhoto";
 import { SelectRateButton } from "@/components/SelectRateButton";
 import { SearchForm } from "@/components/SearchForm";
+import { TourSoFar } from "@/components/tour/TourLinks";
 import { AppShell, AssistantMessage, CardSkeleton, Thinking, UserBubble, dateRange } from "@/components/Chat";
 
 export const metadata: Metadata = { title: "Rooms and rates · Car Drive Stay" };
@@ -40,23 +41,27 @@ async function Stay({ params, searchParams }: PageProps<"/stays/[hotelId]">) {
   const outcome: Promise<Outcome> = parsed.ok ? rates(hotelId, q) : Promise.resolve({ ok: false, message: parsed.error });
   const backHref = `/search?${new URLSearchParams({ region, checkin: q.checkin, checkout: q.checkout, adults: String(q.adults), cars: String(q.cars) })}`;
 
+  // Once someone has searched, the dates are settled: the form only shows when there are none, or they don't work.
+  const searched = parsed.ok && !!first("checkin") && !!first("checkout");
+  const fromTour = first("from") === "tour";
+
   const pageHref = hotelHref(hotelId, { checkin: q.checkin, checkout: q.checkout, adults: String(q.adults), cars: String(q.cars) });
 
   return (
     <AppShell
       conversation={
         <>
-          <Link href={backHref} className="inline-flex items-center gap-1 text-xs text-ink/70 hover:text-ink">← All stays</Link>
+          <Link href={fromTour ? "/tour" : backHref} className="inline-flex items-center gap-1 text-xs text-ink/70 hover:text-ink">← {fromTour ? "Your tour" : "All stays"}</Link>
           <UserBubble>
             Show me rooms at {name} for {dateRange(q.checkin, q.checkout)}. {q.adults} adult{q.adults > 1 ? "s" : ""} in {q.cars} car{q.cars > 1 ? "s" : ""}.
           </UserBubble>
           <Suspense fallback={<Thinking label="Checking live rooms and rates…" />}>
-            <Reply outcome={outcome} q={q} hotelId={hotelId} />
+            <Reply outcome={outcome} q={q} hotelId={hotelId} backHref={backHref} />
           </Suspense>
         </>
       }
       composer={
-        <SearchForm checkin={q.checkin} checkout={q.checkout} adults={q.adults} cars={q.cars} region={region}
+        searched ? <TourSoFar /> : <SearchForm checkin={q.checkin} checkout={q.checkout} adults={q.adults} cars={q.cars} region={region}
           action={`/stays/${encodeURIComponent(hotelId)}`} hidden={{ name }} showRegion={false} dense />
       }
       canvas={
@@ -73,7 +78,7 @@ async function Stay({ params, searchParams }: PageProps<"/stays/[hotelId]">) {
             <Gallery hotelId={hotelId} name={name} />
           </Suspense>
           <Suspense fallback={<CardSkeleton count={2} />}>
-            <Rooms outcome={outcome} q={q} hotelId={hotelId} name={name} />
+            <Rooms outcome={outcome} q={q} hotelId={hotelId} name={name} region={region} />
           </Suspense>
         </div>
       }
@@ -90,10 +95,10 @@ async function rates(hotelId: string, q: ParsedSearch): Promise<Outcome> {
   }
 }
 
-async function Reply({ outcome, q, hotelId }: { outcome: Promise<Outcome>; q: ParsedSearch; hotelId: string }) {
+async function Reply({ outcome, q, hotelId, backHref }: { outcome: Promise<Outcome>; q: ParsedSearch; hotelId: string; backHref: string }) {
   const [o, content] = await Promise.all([outcome, getHotelContent(hotelId)]);
   if (!o.ok) return <AssistantMessage><p>{o.message}</p></AssistantMessage>;
-  if (o.offers.length === 0) return <AssistantMessage><p>No rooms are available for those dates. Try other dates in the box below.</p></AssistantMessage>;
+  if (o.offers.length === 0) return <AssistantMessage><p>No rooms are available for those dates.</p><p><Link href={backHref} className="underline underline-offset-4 hover:text-oxblood">Search other dates</Link></p></AssistantMessage>;
   const cheapest = o.offers[0];
   const parking = content?.parking?.toUpperCase();
   const curated = findCurated(hotelId);
@@ -107,7 +112,7 @@ async function Reply({ outcome, q, hotelId }: { outcome: Promise<Outcome>; q: Pa
         <p>Parking: {curated.parking.note}. Roads nearby: {curated.drives.join(", ")}.</p>
       ) : parking === "FREE" ? <p>The hotel lists free parking.</p> : null}
       {!curated && parking === "PAID" && <p>The hotel lists paid parking, so budget for it and check whether it&apos;s secure before you go.</p>}
-      <p>Pick a rate on the right and I&apos;ll hold it with the hotel before you pay.</p>
+      <p>Choose a room and I&apos;ll add it to your tour. You can add more hotels or go straight to checkout.</p>
     </AssistantMessage>
   );
 }
@@ -129,7 +134,7 @@ async function Gallery({ hotelId, name }: { hotelId: string; name: string }) {
   );
 }
 
-async function Rooms({ outcome, q, hotelId, name }: { outcome: Promise<Outcome>; q: ParsedSearch; hotelId: string; name: string }) {
+async function Rooms({ outcome, q, hotelId, name, region }: { outcome: Promise<Outcome>; q: ParsedSearch; hotelId: string; name: string; region: string }) {
   const o = await outcome;
   if (!o.ok || o.offers.length === 0) return null;
   return (
@@ -147,11 +152,10 @@ async function Rooms({ outcome, q, hotelId, name }: { outcome: Promise<Outcome>;
             )}
             <div className="mt-auto flex items-end justify-between gap-3 pt-4">
               <p className="text-2xl">{money(o.total)}</p>
-              <SelectRateButton
-                hotelId={hotelId} hotelName={name} offerId={o.offerId}
-                checkin={q.checkin} checkout={q.checkout} occupancies={q.occupancies}
-                shown={{ total: o.total, roomName: o.roomName, boardName: o.boardName, cancellation: describeCancellation(o) }}
-              />
+              <SelectRateButton stay={{
+                hotelId, hotelName: name, region, checkin: q.checkin, checkout: q.checkout, adults: q.adults, cars: q.cars,
+                offerId: o.offerId, roomName: o.roomName, boardName: o.boardName, cancellation: describeCancellation(o), total: o.total,
+              }} />
             </div>
           </div>
         ))}

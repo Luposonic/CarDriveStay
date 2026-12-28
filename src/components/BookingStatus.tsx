@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import type { PublicBooking } from "@/server/http";
 
 /** Landing page after the payment SDK. Finalises once, then polls until a terminal state. */
@@ -51,5 +52,5 @@ export function BookingStatus({ id }: { id: string }) {
     return card("Confirming with the hotel…", <>Payment isn&apos;t the same as a confirmed room, so I&apos;m waiting for the hotel to confirm. Please don&apos;t pay again.</>, true);
   if (b.state === "payment_failed")
     return card("Payment not completed", <>No booking was made. <a className="underline underline-offset-2" href={`/booking/${id}`}>Try again</a> and I&apos;ll hold the rate first.</>);
-  return card("Booking not completed", b.error ?? `Status: ${b.state.replace(/_/g, " ")}`);
+  return card("Booking not completed", <>{b.error ?? `Status: ${b.state.replace(/_/g, " ")}`} <Link className="underline underline-offset-2" href="/tour">Back to your tour</Link></>);
 }

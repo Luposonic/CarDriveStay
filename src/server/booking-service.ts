@@ -5,6 +5,7 @@ import {
   transition, isTerminal,
 } from "@/domain/booking";
 import { describeCancellation } from "@/domain/rates";
+import { getHotelRates } from "@/providers/liteapi/rates";
 import { prebookOffer } from "@/providers/liteapi/prebook";
 import { bookPrebook, classifyBookData, getSupplierBooking } from "@/providers/liteapi/book";
 import { getBooking, putBooking, withBookingLock } from "./booking-store";
@@ -71,7 +72,13 @@ export async function prebook(id: string): Promise<{ booking: Booking; secretKey
     b = transition(b, "prebooking");
     await putBooking(b);
     try {
-      const p = await prebookOffer(b.offerId);
+      const p = await prebookOffer(b.offerId).catch(async (e) => {
+        // Offers go stale while someone builds a tour. Look for the same room on the same terms before giving up.
+        const fresh = await findSameRate(b);
+        if (!fresh) throw e;
+        b = { ...b, offerId: fresh };
+        return prebookOffer(fresh);
+      });
       if (p.hotelId !== b.hotelId || (p.checkin && p.checkin !== b.checkin) || (p.checkout && p.checkout !== b.checkout)) {
         throw new Error("Prebook returned a different hotel or dates than requested");
       }
@@ -97,6 +104,13 @@ export async function prebook(id: string): Promise<{ booking: Booking; secretKey
       throw new BookingFlowError("We couldn't hold that rate. It may have sold out or changed. Please pick again.", 409);
     }
   });
+}
+
+/** A current offer id for the room, board and refundability this booking was made for, cheapest first. */
+async function findSameRate(b: Booking): Promise<string | undefined> {
+  const offers = await getHotelRates({ hotelId: b.hotelId, checkin: b.checkin, checkout: b.checkout, occupancies: b.occupancies });
+  const refundable = b.quotedCancellation !== "Non-refundable";
+  return offers.find((o) => o.offerId !== b.offerId && o.roomName === b.roomName && o.boardName === b.boardName && o.refundable === refundable)?.offerId;
 }
 
 /** Step 3: browser is about to submit the payment SDK form; capture guest details. */

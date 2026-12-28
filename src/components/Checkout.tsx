@@ -1,9 +1,11 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { PublicBooking } from "@/server/http";
 import { money } from "@/lib/format";
 import { AppShell, AssistantMessage, Thinking, UserBubble, dateRange } from "@/components/Chat";
+import { TourStep } from "@/components/tour/TourLinks";
 import { BookingSummary } from "@/components/BookingSummary";
 
 declare global {
@@ -12,12 +14,19 @@ declare global {
   }
 }
 
+/** Lead guest, kept for this browser session so a tour's second and third hotels don't ask again. */
+const GUEST = "cds-lead-guest";
+type Lead = { firstName: string; lastName: string; email: string };
+function savedLead(): Partial<Lead> {
+  try { return JSON.parse(sessionStorage.getItem(GUEST) ?? "{}") ?? {}; } catch { return {}; }
+}
+
 const SDK_URL = "https://payment-wrapper.liteapi.travel/dist/liteAPIPayment.js?v=a1";
 
 type Step =
   | { kind: "loading" }
   | { kind: "error"; message: string }
-  | { kind: "details"; booking: PublicBooking; priceChanged: boolean }
+  | { kind: "details"; booking: PublicBooking; priceChanged: boolean; lead: Partial<Lead> }
   | { kind: "payment"; booking: PublicBooking }
   | { kind: "resume"; booking: PublicBooking };
 
@@ -52,13 +61,14 @@ export function Checkout({ id, photo }: { id: string; photo?: string }) {
       const body = await res.json();
       if (!res.ok) return setStep({ kind: "error", message: body.error });
       secret.current = { key: body.secretKey, env: body.paymentEnvironment };
-      setStep({ kind: "details", booking: body.booking, priceChanged: body.priceChanged });
+      setStep({ kind: "details", booking: body.booking, priceChanged: body.priceChanged, lead: savedLead() });
     })().catch(() => setStep({ kind: "error", message: "Something went wrong. Please try again." }));
   }, [id, router]);
 
   async function submitDetails(form: FormData) {
     if (step.kind !== "details") return;
     const holder = { firstName: form.get("firstName"), lastName: form.get("lastName"), email: form.get("email") };
+    try { sessionStorage.setItem(GUEST, JSON.stringify(holder)); } catch {}
     const res = await fetch(`/api/bookings/${id}/pay`, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -95,6 +105,7 @@ export function Checkout({ id, photo }: { id: string; photo?: string }) {
 
   const conversation = (
     <>
+      <TourStep bookingId={id} />
       <UserBubble>
         {b ? `Book ${b.roomName ?? "this room"} at ${b.hotelName ?? "this hotel"}, ${dateRange(b.checkin, b.checkout)}.` : "Book this room."}
       </UserBubble>
@@ -102,7 +113,7 @@ export function Checkout({ id, photo }: { id: string; photo?: string }) {
       {step.kind === "error" && (
         <AssistantMessage>
           <p>{step.message}</p>
-          <button className="text-sm underline underline-offset-2" onClick={() => history.back()}>Back to rooms</button>
+          <Link className="text-sm underline underline-offset-2" href="/tour">Back to your tour</Link>
         </AssistantMessage>
       )}
       {step.kind === "resume" && (
@@ -143,9 +154,9 @@ export function Checkout({ id, photo }: { id: string; photo?: string }) {
           <h1 className="font-serif text-3xl tracking-tight">Lead guest</h1>
           <p className="mt-1 text-sm text-ink/70">The name the hotel will check you in under.</p>
           <div className="mt-6 grid grid-cols-2 gap-2">
-            <div className={tile}><label className={label} htmlFor="firstName">First name</label><input id="firstName" name="firstName" required autoComplete="given-name" className={input} /></div>
-            <div className={tile}><label className={label} htmlFor="lastName">Last name</label><input id="lastName" name="lastName" required autoComplete="family-name" className={input} /></div>
-            <div className={`${tile} col-span-2`}><label className={label} htmlFor="email">Email</label><input id="email" name="email" type="email" required autoComplete="email" className={input} /></div>
+            <div className={tile}><label className={label} htmlFor="firstName">First name</label><input id="firstName" name="firstName" required defaultValue={step.lead.firstName} autoComplete="given-name" className={input} /></div>
+            <div className={tile}><label className={label} htmlFor="lastName">Last name</label><input id="lastName" name="lastName" required defaultValue={step.lead.lastName} autoComplete="family-name" className={input} /></div>
+            <div className={`${tile} col-span-2`}><label className={label} htmlFor="email">Email</label><input id="email" name="email" type="email" required defaultValue={step.lead.email} autoComplete="email" className={input} /></div>
           </div>
           <button className="mt-5 w-full rounded bg-ink px-5 py-3 text-white transition hover:bg-oxblood">Continue to payment</button>
         </form>
