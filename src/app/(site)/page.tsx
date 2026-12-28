@@ -44,11 +44,11 @@ export default function Home() {
         <section aria-label="Featured hotels" className="grid grid-cols-2 gap-4 sm:gap-7">
           <div className="space-y-8">
             <Featured h={a} n={1} tall eager />
-            <Featured h={c} n={3} />
+            <Featured h={c} n={3} eager />
           </div>
           <div className="space-y-8 pt-12">
             <Featured h={b} n={2} eager />
-            <Featured h={d} n={4} tall />
+            <Featured h={d} n={4} tall eager />
           </div>
         </section>
       </div>

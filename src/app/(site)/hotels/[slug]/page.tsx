@@ -49,11 +49,11 @@ export default async function HotelLandingPage({ params, searchParams }: PagePro
         <section aria-label={`Photos of ${h.name}`} className="grid grid-cols-2 gap-4 sm:gap-7">
           <div className="space-y-4 sm:space-y-7">
             <Shot p={a} tall eager />
-            {c && <Shot p={c} />}
+            {c && <Shot p={c} eager />}
           </div>
           <div className="space-y-4 pt-12 sm:space-y-7">
             {b && <Shot p={b} eager />}
-            {d && <Shot p={d} tall />}
+            {d && <Shot p={d} tall eager />}
           </div>
         </section>
       </div>
