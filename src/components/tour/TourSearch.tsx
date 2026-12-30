@@ -49,7 +49,8 @@ export function TourSearch({ trip: searched, hotels, openHotel }: { trip: Trip; 
   const stays = joins ? current : NONE;
   const trip: Trip = { ...searched, ...tripSpan(stays, searched) };
   const next = nextStop(stays, trip);
-  const { offers, error, loading, retry } = useOffers(saved && next, trip);
+  const { offers, error, loading: fetching, retry } = useOffers(saved && next, trip);
+  const loading = !saved || fetching; // until the saved tour is read we don't know which night to price
 
   // Forget the "what next?" question when leaving for the review page, and drop ?hotel= so a refresh doesn't reopen it.
   useEffect(() => {
