@@ -1,10 +1,12 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { io } from "next/cache";
 import { SearchForm } from "@/components/SearchForm";
 import { SearchSwitcher } from "@/components/SearchSwitcher";
 import { HotelPlate } from "@/components/HotelPlate";
 import { PropRow } from "@/components/PropRow";
 import { PromptBox } from "@/components/planner/PromptBox";
+import { CAR_GUIDES } from "@/domain/car-guides";
 import { HOMEPAGE_HOTELS, hotelHref, type FeaturedHotel } from "@/domain/hotel-pages";
 import { defaultDates } from "@/lib/search-params";
 import { STRAPLINE } from "@/lib/site";
@@ -34,9 +36,17 @@ export default function Home() {
             <SearchSwitcher
               chat={<PromptBox />}
               classic={
-                <Suspense fallback={<div className="h-[270px] rounded border border-line bg-white" />}>
-                  <DatedSearchForm />
-                </Suspense>
+                <>
+                  <Suspense fallback={<div className="h-[270px] rounded border border-line bg-white" />}>
+                    <DatedSearchForm />
+                  </Suspense>
+                  <nav aria-label="Hotels near car museums and circuits" className="mt-4 flex flex-wrap items-center gap-2.5">
+                    <span className="eyebrow text-ink/70">Stay near:</span>
+                    {CAR_GUIDES.map((g) => (
+                      <Link key={g.label} href={`/hotels#${g.region}`} className="eyebrow rounded border border-line bg-sand px-3 py-1 hover:border-ink">{g.label}</Link>
+                    ))}
+                  </nav>
+                </>
               }
             />
           </div>

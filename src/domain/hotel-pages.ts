@@ -1,7 +1,7 @@
 /**
  * Editorial content for each hotel's landing page, keyed by primary LiteAPI id.
  *
- * Photos are the hotel's own, from LiteAPI, chosen by eye on 28 Dec 2026 (first one leads).
+ * Photos are the hotel's own, from LiteAPI, chosen by eye on 28 and 31 Dec 2026 (first one leads).
  * Keep parking copy within what curated-hotels.ts records: none of it is confirmed with the hotels.
  * Seasonal closures are the usual pattern, not live road status.
  */
@@ -208,6 +208,252 @@ const PAGES: Record<string, HotelPage> = {
       cupid("100808006", "Loungers on the lake terrace"),
     ],
   },
+  lp62c21: {
+    slug: "borgo-dei-conti",
+    area: "Perugia hills, Umbria",
+    parkingTag: "Free",
+    lead: "A country estate in the Umbrian hills, within reach of the Magione circuit and Lake Trasimeno.",
+    parkingTitle: "Free, on site",
+    roadsTitle: "Umbria's own circuit",
+    roadsSummary: "The Autodromo dell'Umbria at Magione is under half an hour away, with the lake just beyond it.",
+    stay: { title: "Grounds to come back to", body: "A Relais & Châteaux house with wooded gardens, a pool and a spa, well away from any town." },
+    roads: [
+      { name: "Autodromo dell'Umbria, Magione", note: "A short national circuit, listed at 26 to 28 minutes by car. Check the calendar before you go." },
+      { name: "Lake Trasimeno loop", note: "The quiet roads around the lake, through Castiglione del Lago and Passignano." },
+    ],
+    photos: [
+      cupid("148170980", "The drive and cedars in front of Borgo dei Conti"),
+      cupid("528095027", "The pool and terraces on the estate"),
+      cupid("590979858", "A brick terrace between the estate buildings"),
+      cupid("25460394", "The villa and its drive at night"),
+    ],
+  },
+  lpd4b70: {
+    slug: "monastero-di-cortona",
+    area: "Cortona, Tuscany",
+    parkingTag: "Garage",
+    lead: "A former monastery inside Cortona's walls, with garage parking on request and a view over the Valdichiana.",
+    parkingTitle: "Garage, on request",
+    roadsTitle: "Tuscany meets Umbria",
+    roadsSummary: "The Val d'Orcia lies to the south-west and Lake Trasimeno just below, with Magione's circuit on the far side.",
+    stay: { title: "A town on foot", body: "A pool, a spa under stone vaults and Cortona's lanes outside. Spaces are limited and the approach is tight, so ask before bringing a group." },
+    roads: [
+      { name: "Val d'Orcia", note: "Across the Valdichiana to Montepulciano and Pienza, then the cypress ridges beyond." },
+      { name: "Lake Trasimeno and Magione", note: "Down to the lake shore and on to the Autodromo dell'Umbria." },
+    ],
+    photos: [
+      cupid("348030061", "The garden and pool at Monastero di Cortona"),
+      cupid("169682937", "The pool below the Cortona hills"),
+      cupid("189355297", "The pergola terrace beside the pool"),
+      cupid("348027623", "Loungers looking over the valley"),
+    ],
+  },
+  lpe4a35: {
+    slug: "opera02",
+    area: "Motor Valley, Emilia",
+    parkingTag: "Free",
+    lead: "Lambrusco vineyards in the hills near Maranello, with Ferrari, Pagani and Lamborghini all within a day.",
+    parkingTitle: "Free, on site",
+    roadsTitle: "Three marques, one valley",
+    roadsSummary: "Maranello is the nearest, Pagani sits on the plain below and Sant'Agata Bolognese is a little further north.",
+    stay: { title: "Small and rural", body: "A wine estate with only a few suites, a pool over the vines and its own restaurant. Better for a few cars than a full club." },
+    roads: [
+      { name: "Ferrari Museum, Maranello", note: "The closest of the three, in the next valley. Tickets are bought from the museum." },
+      { name: "Pagani, San Cesario sul Panaro", note: "The Horacio Pagani museum and atelier. Atelier tours need a reservation." },
+      { name: "Lamborghini museum, Sant'Agata Bolognese", note: "At the factory, north of the Via Emilia. Factory tours need booking well ahead." },
+    ],
+    photos: [
+      cupid("518015004", "Lambrusco on the terrace above the pool and vineyards at Opera02"),
+      cupid("518009128", "The vineyards around Opera02 from the air"),
+      cupid("518015492", "Red autumn vines below the estate"),
+      cupid("491430585", "Dinner on the terrace facing the hills"),
+    ],
+  },
+  lpfe198: {
+    slug: "rua-frati-48",
+    area: "Modena, Emilia",
+    parkingTag: "Garage",
+    lead: "A five-star hotel in the old centre of Modena, with garage parking listed and the Enzo Ferrari museum close by.",
+    parkingTitle: "Garage and valet listed",
+    roadsTitle: "Enzo's home town",
+    roadsSummary: "The Enzo Ferrari museum is about a kilometre away, and Maranello, Pagani and Lamborghini are all short drives.",
+    stay: { title: "The one city stop", body: "Not a country house, but the easiest base for a museum day, with a spa and dinner in Modena on foot. Ask the hotel how to drive in, as it sits in the old town." },
+    roads: [
+      { name: "Museo Enzo Ferrari, Modena", note: "Enzo's birthplace and a modern gallery beside it." },
+      { name: "Ferrari Museum, Maranello", note: "South of the city, near the factory gates." },
+      { name: "Pagani and Lamborghini", note: "San Cesario sul Panaro and Sant'Agata Bolognese, both east of Modena. Book any factory tour ahead." },
+    ],
+    photos: [
+      cupid("201105939", "The painted front of Rua Frati 48 in Modena"),
+      cupid("201107614", "The arcade and red blinds at the entrance"),
+      cupid("201131392", "A room with a painted ceiling"),
+      cupid("201109105", "The restaurant at Rua Frati 48"),
+    ],
+  },
+  lp49408: {
+    slug: "villa-abbondanzi",
+    area: "Faenza, Romagna",
+    parkingTag: "Free",
+    lead: "A villa in its own park outside Faenza, one town along from the Imola circuit.",
+    parkingTitle: "Free, on site",
+    roadsTitle: "Imola, then the Apennines",
+    roadsSummary: "The circuit is about 15 km up the Via Emilia, and the old Faenza to Florence road starts from town.",
+    stay: { title: "Space around the villa", body: "Gardens, an outdoor pool, a spa and a restaurant, on the flat ground just outside Faenza." },
+    roads: [
+      { name: "Imola circuit", note: "The Autodromo Enzo e Dino Ferrari, listed at 18 minutes by car. Check the calendar before you go." },
+      { name: "Colla di Casaglia, SR302", note: "Through Brisighella and Marradi, over the pass at 913 m and down to Borgo San Lorenzo, near Mugello. Storms have closed it before, so check first." },
+    ],
+    photos: [
+      cupid("293151657", "Villa Abbondanzi and its park from the air"),
+      cupid("78822091", "Roses in front of the garden buildings"),
+      cupid("487844670", "The outdoor pool among the trees"),
+      cupid("78821667", "The pool terrace and tiled roofs"),
+    ],
+  },
+  lp39fb4: {
+    slug: "l-albereta",
+    area: "Franciacorta, Lombardy",
+    parkingTag: "Garage",
+    lead: "A creeper-covered villa above the Franciacorta vines, between a Porsche test track and Mille Miglia country.",
+    parkingTitle: "Garage and valet",
+    roadsTitle: "Porsche and the Mille Miglia",
+    roadsSummary: "The Porsche Experience Center is a short run south at Castrezzato, and Brescia, where the Mille Miglia starts, is about 20 minutes away.",
+    stay: { title: "Wine country, well run", body: "A Relais & Châteaux hotel with three restaurants, a large spa and a pool facing the vineyards." },
+    roads: [
+      { name: "Porsche Experience Center Franciacorta", note: "A 2.5 km circuit with training areas, at Castrezzato. Driving sessions are booked with Porsche." },
+      { name: "Brescia and the Mille Miglia museum", note: "The start and finish city of the Mille Miglia, with its museum on the eastern edge. Check opening days." },
+      { name: "Lake Iseo shore road", note: "Around the smallest of the big lakes, about 15 minutes north." },
+    ],
+    photos: [
+      cupid("59203439", "L'Albereta above the Franciacorta vines"),
+      cupid("501489285", "The creeper-covered villa behind a maple"),
+      cupid("470843795", "The pool below the vineyard slope"),
+      cupid("501489651", "The garden pavilion"),
+    ],
+  },
+  lp1eba7: {
+    slug: "hotel-de-la-ville-monza",
+    area: "Monza, Lombardy",
+    parkingTag: "Private",
+    lead: "Opposite Monza's royal palace, about 3.5 km from the Autodromo.",
+    parkingTitle: "Private, on site",
+    roadsTitle: "The Temple of Speed",
+    roadsSummary: "The circuit sits inside the park behind the palace, and Alfa Romeo's museum at Arese is across the north of Milan.",
+    stay: { title: "Old-school comfort", body: "A Small Luxury Hotels address with panelled rooms and the Derby Grill restaurant. It is in town, so expect it to fill for race weekends." },
+    roads: [
+      { name: "Autodromo Nazionale Monza", note: "Listed at six minutes by car. Race and track-day dates change what you can see." },
+      { name: "Museo Alfa Romeo, Arese", note: "About 70 cars over three floors. Closed on Tuesdays when last checked." },
+    ],
+    photos: [
+      cupid("211404157", "The green front steps of Hotel de la Ville in Monza"),
+      cupid("311357020", "Hotel de la Ville at dusk"),
+      cupid("600045246", "A room hung with old motor racing photographs"),
+      cupid("597517278", "The glass-roofed restaurant terrace"),
+    ],
+  },
+  lp5587c: {
+    slug: "mandarin-oriental-lago-di-como",
+    area: "Lake Como, Lombardy",
+    parkingTag: "Covered",
+    lead: "Lakeside villas at Blevio, on the road to Bellagio and across the water from Villa d'Este.",
+    parkingTitle: "Private and covered",
+    roadsTitle: "The lake road",
+    roadsSummary: "The narrow shore road runs from the hotel to Bellagio, and the Monza circuit is a morning's outing to the south.",
+    stay: { title: "The grand one", body: "Terraces over the water, a spa and a pool. It is one of the most expensive stops on this list, and rates can be hard to find in winter." },
+    roads: [
+      { name: "SS583 Como to Bellagio", note: "Tight, walled and slow, with the lake below all the way. Go early." },
+      { name: "Madonna del Ghisallo", note: "The climb above Bellagio to the cyclists' chapel, with a view back over the lake." },
+      { name: "Autodromo Nazionale Monza", note: "South towards Milan. Check what is running before you go." },
+    ],
+    photos: [
+      cupid("588126431", "The terrace at Mandarin Oriental beside Lake Como"),
+      cupid("588126423", "The villas on the shore at Blevio"),
+      cupid("588126414", "The pool deck above the lake"),
+      cupid("588126449", "A stone terrace facing the mountains"),
+    ],
+  },
+  lp4f476: {
+    slug: "il-boscareto",
+    area: "Barolo, Piedmont",
+    parkingTag: "Covered",
+    lead: "Covered parking on a ridge in Barolo country, with the Alta Langa roads starting to the south.",
+    parkingTitle: "Covered, limited spaces",
+    roadsTitle: "Barolo and the high hills",
+    roadsSummary: "Short, twisting roads link the wine villages, and the Alta Langa climbs away behind them.",
+    stay: { title: "Looking over the vines", body: "A modern five-star resort with an indoor pool, a spa and a terrace facing Serralunga's castle and the Alps." },
+    roads: [
+      { name: "Barolo villages loop", note: "Serralunga, Monforte, Barolo and La Morra, all within a few kilometres of each other." },
+      { name: "Alta Langa", note: "Higher, emptier ridge roads towards Murazzano and Bossolasco." },
+      { name: "Museo dell'Automobile, Turin", note: "Italy's national car museum, a longer drive north." },
+    ],
+    photos: [
+      cupid("417191899", "Il Boscareto and its lawn"),
+      cupid("547991446", "The terrace facing the Langhe hills and the Alps"),
+      cupid("417021704", "A balcony over the vineyards"),
+      cupid("547989340", "Serralunga d'Alba and its castle from the hotel"),
+    ],
+  },
+  lp383e2: {
+    slug: "ile-rousse-bandol",
+    area: "Bandol, Provence",
+    parkingTag: "Valet",
+    lead: "A seafront hotel in Bandol with secured valet parking, down the hill from Circuit Paul Ricard.",
+    parkingTitle: "Secured, by valet",
+    roadsTitle: "Paul Ricard by the sea",
+    roadsSummary: "The circuit is up on the plateau behind the town, and the clifftop Route des Crêtes is along the coast at La Ciotat.",
+    stay: { title: "Beach after the track", body: "A sea-water spa, a pool and a restaurant above Renecros bay, with the port a short walk away." },
+    roads: [
+      { name: "Circuit Paul Ricard", note: "About 13 km inland in a straight line, up through the Bandol vineyards. Event weekends fill the area." },
+      { name: "Route des Crêtes", note: "The clifftop road between La Ciotat and Cassis. It can close in high wind." },
+    ],
+    photos: [
+      cupid("208612459", "The terraces of Île Rousse in Bandol"),
+      cupid("208612846", "Bandol's harbour front and palms"),
+      cupid("450280294", "Parasols on the beach below the hotel"),
+      cupid("450244185", "A slatted balcony facing the sea"),
+    ],
+  },
+  lp340df: {
+    slug: "terre-blanche",
+    area: "Pays de Fayence, Provence",
+    parkingTag: "Secure",
+    lead: "Covered, secured parking on a hillside estate between the Riviera and the Verdon.",
+    parkingTitle: "Covered and secured",
+    roadsTitle: "Up to the Route Napoléon",
+    roadsSummary: "Grasse and the Route Napoléon are to the east, and the Verdon gorge is a full day out to the north-west.",
+    stay: { title: "Room to spread out", body: "A golf resort with four restaurants, a spa and a long pool. Suites and villas are spread around the estate." },
+    roads: [
+      { name: "Route Napoléon", note: "The N85 from Grasse to Castellane, wide, fast and rarely straight." },
+      { name: "Gorges du Verdon", note: "On from Castellane to the rim roads above the river." },
+    ],
+    photos: [
+      cupid("ex_82d242e1_z", "The infinity pool at Terre Blanche"),
+      cupid("ex_9a8d18bf_z", "The lake and wooded hills on the estate"),
+      cupid("ex_76755386_z", "A private terrace at sunset"),
+      cupid("ex_ef733b7e_z", "The grounds with the Var hills behind"),
+    ],
+  },
+  lp374fb: {
+    slug: "domaine-du-mas-de-pierre",
+    area: "Saint-Paul-de-Vence, Riviera",
+    parkingTag: "Garage",
+    lead: "An underground garage below Saint-Paul-de-Vence, with the Col de Vence behind and Monaco along the coast.",
+    parkingTitle: "Underground, by valet",
+    roadsTitle: "Cols above, Monaco below",
+    roadsSummary: "The Col de Vence starts a few kilometres away, and Monaco's car collection is an easy trip along the coast.",
+    stay: { title: "A village of bastides", body: "Stone houses in gardens, two pools, a large spa and two restaurants below the old village." },
+    roads: [
+      { name: "Col de Vence", note: "Up from Vence to a bare limestone plateau at 963 m, with the sea behind you." },
+      { name: "Gorges du Loup", note: "A loop through the gorge by way of Gourdon and Tourrettes-sur-Loup." },
+      { name: "Monaco", note: "The Grand Prix streets, and the Prince's car collection on Port Hercule." },
+    ],
+    photos: [
+      cupid("310021770", "The pool and stone houses at Mas de Pierre"),
+      cupid("306115013", "The estate below Saint-Paul-de-Vence from the air"),
+      cupid("305199610", "The lagoon pool and its sandy edge"),
+      cupid("96668593", "A room looking out to the hills"),
+    ],
+  },
 };
 
 export type FeaturedHotel = CuratedHotel & { id: string; page: HotelPage };
@@ -231,5 +477,5 @@ export function hotelHref(liteapiId: string, query?: Record<string, string>): st
   return `/hotels/${h.page.slug}${query ? `?${new URLSearchParams(query)}` : ""}`;
 }
 
-/** One hotel per region for the homepage. */
+/** The four hotels shown on the homepage, each from a different region. */
 export const HOMEPAGE_HOTELS: FeaturedHotel[] = ["lp65d66", "lp320f4", "lp6571d462", "lp655b1a84"].map((id) => byAnyId.get(id)!);

@@ -6,9 +6,11 @@ export type Region = {
 };
 
 export const REGIONS: Region[] = [
-  { slug: "tuscany", name: "Tuscany and Emilia-Romagna", country: "Italy" },
+  { slug: "tuscany", name: "Tuscany and Umbria", country: "Italy" },
+  { slug: "emilia-romagna", name: "Emilia-Romagna, Motor Valley", country: "Italy" },
+  { slug: "lombardy", name: "Lombardy and Piedmont", country: "Italy" },
   { slug: "dolomites", name: "Dolomites", country: "Italy" },
-  { slug: "provence", name: "Provence", country: "France" },
+  { slug: "provence", name: "Provence and the Riviera", country: "France" },
   { slug: "french-alps", name: "Lake Annecy", country: "France" },
 ];
 

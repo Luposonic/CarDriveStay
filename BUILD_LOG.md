@@ -107,3 +107,13 @@
 - New pages: `/hotels`, `/hotels/[slug]` (one per curated hotel, copy and photos in `src/domain/hotel-pages.ts`) and `/about`.
 - `(site)` route group carries the footer; search, planner and checkout stay full-height without it.
 - LiteAPI photos go through next/image (`static.cupid.travel`), with few sizes to stay inside Vercel's free quota.
+
+## 2026-12-31 – 12 more hotels and car-lover prompts
+- Curated list goes from 9 to 21, picked from the Nuitee feed around Maranello, Imola, Monza, Franciacorta,
+  Magione and Paul Ricard. Regions are now Tuscany and Umbria, Emilia-Romagna, Lombardy and Piedmont,
+  Dolomites, Provence and the Riviera, Lake Annecy.
+- Parking evidence comes from the feed plus booking sites and guides, not from the hotels.
+- Left out for no sandbox rates on five dates tested: Eden Reserve, Byblos Art Hotel, Airelles Gordes,
+  Airelles Messardière. Cape of Senses only priced in February.
+- Nuitee Experiences: `GET /v3.0/experiences/tours` returns 403, code 40301, "not enabled for this account".
+  Catalogue contents are therefore unknown. Homepage guides (`src/domain/car-guides.ts`) lead to hotels only.

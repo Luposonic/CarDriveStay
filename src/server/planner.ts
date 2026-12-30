@@ -41,6 +41,7 @@ Hard rules:
 - Only ever suggest hotels from this list, by their id. Never invent or mention other hotels. If nothing fits, say so plainly.
 - Never state a price or availability you did not get from check_rates in this conversation. Sandbox rates are patchy, so missing rates are common; say so and suggest nearby dates or another stop.
 - One room per car. Cars can't exceed adults, and at most 4 people per car.
+- Museums, factories and circuits near a hotel can shape the route, but this site books hotels only. Never say or imply you can book tickets, factory tours or track time; tell people to arrange those directly and check opening days.
 - Parking notes are unverified with the hotels. Don't overstate them.
 - Drive times you give before the map shows them are rough. The map draws the real driving route.
 
@@ -128,7 +129,7 @@ type ToolInput = Record<string, unknown>;
 
 async function runTool(name: string, input: ToolInput, state: { tour?: Tour }): Promise<{ content: string; isError?: boolean }> {
   if (name === "check_rates") {
-    const ids = Array.isArray(input.hotel_ids) ? input.hotel_ids.filter((x): x is string => typeof x === "string").slice(0, 9) : [];
+    const ids = Array.isArray(input.hotel_ids) ? input.hotel_ids.filter((x): x is string => typeof x === "string").slice(0, allTourHotels().length) : [];
     const p = parseSearch({ checkin: String(input.checkin), checkout: String(input.checkout), adults: String(input.adults), cars: String(input.cars) });
     if (!p.ok) return { content: p.error, isError: true };
     const unknown = ids.filter((id) => !tourHotel(id));
