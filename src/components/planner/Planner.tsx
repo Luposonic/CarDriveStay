@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { Suspense, use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AppShell, AssistantMessage, Spark, Thinking, UserBubble, dateRange } from "@/components/Chat";
 import { HotelPhoto } from "@/components/HotelPhoto";
@@ -29,7 +30,12 @@ const SUGGESTIONS = [
   "Lake Annecy down to Provence over 5 nights",
 ];
 
-export function Planner({ hotels, photos }: { hotels: TourHotel[]; photos: Promise<Record<string, string>> }) {
+export function Planner({ hotels, photos, available }: {
+  hotels: TourHotel[]; photos: Promise<Record<string, string>>;
+  /** False when the AI chat can't run. The map and itinerary still work by hand. */
+  available: boolean;
+}) {
+  const [off, setOff] = useState(!available);
   const [turns, setTurns] = useState<Turn[]>([GREETING]);
   const [tour, setTour] = useState<Tour>(emptyTour);
   const [busy, setBusy] = useState(false);
@@ -67,7 +73,7 @@ export function Planner({ hotels, photos }: { hotels: TourHotel[]; photos: Promi
 
   const send = useCallback(async (text: string) => {
     const t = text.trim();
-    if (!t || busy) return;
+    if (!t || busy || off) return;
     const next = [...turns, { role: "user" as const, text: t }];
     setTurns(next);
     setInput("");
@@ -76,6 +82,7 @@ export function Planner({ hotels, photos }: { hotels: TourHotel[]; photos: Promi
     try {
       const res = await fetch("/api/plan", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ messages: next, tour }) });
       const j = await res.json().catch(() => ({}));
+      if (j.unavailable) return setOff(true);
       if (!res.ok) throw new Error(j.error || "Something went wrong.");
       setTurns((cur) => [...cur, { role: "assistant", text: j.reply }]);
       if (j.tour) setTour(j.tour);
@@ -84,7 +91,7 @@ export function Planner({ hotels, photos }: { hotels: TourHotel[]; photos: Promi
     } finally {
       setBusy(false);
     }
-  }, [busy, turns, tour]);
+  }, [busy, off, turns, tour]);
 
   useEffect(() => {
     if (loaded && pendingPrompt.current) {
@@ -124,12 +131,12 @@ export function Planner({ hotels, photos }: { hotels: TourHotel[]; photos: Promi
     <AppShell
       conversation={
         <>
-          {turns.map((t, i) =>
+          {!(off && turns.length === 1) && turns.map((t, i) =>
             t.role === "user" ? <UserBubble key={i}>{t.text}</UserBubble> : (
               <AssistantMessage key={i}><p className="whitespace-pre-wrap">{t.text}</p></AssistantMessage>
             ),
           )}
-          {turns.length === 1 && !busy && (
+          {turns.length === 1 && !busy && !off && (
             <div className="flex flex-col items-start gap-2 pl-10">
               {SUGGESTIONS.map((s) => (
                 <button key={s} type="button" onClick={() => send(s)}
@@ -141,10 +148,17 @@ export function Planner({ hotels, photos }: { hotels: TourHotel[]; photos: Promi
           )}
           {busy && <Thinking label="Planning your route…" />}
           {error && <AssistantMessage><p className="text-oxblood">{error}</p></AssistantMessage>}
+          {off && (
+            <AssistantMessage>
+              <p>The AI planner is having a rest just now, sorry. You can still build your tour by hand: add stays from the map or the list, and the route and live prices will fill in.</p>
+              <p>Or search every hotel by date.</p>
+              <Link href="/search" className="inline-block rounded bg-ink px-4 py-2.5 text-sm text-white transition hover:bg-oxblood">Search hotels</Link>
+            </AssistantMessage>
+          )}
           <div ref={endRef} />
         </>
       }
-      composer={
+      composer={off ? null : (
         <form onSubmit={(e) => { e.preventDefault(); send(input); }}
           className="rounded border border-line bg-white p-2.5 shadow-[0_12px_40px_-24px_rgba(50,48,43,0.4)]">
           <textarea value={input} onChange={(e) => setInput(e.target.value)} rows={2} maxLength={2000}
@@ -156,13 +170,13 @@ export function Planner({ hotels, photos }: { hotels: TourHotel[]; photos: Promi
             <SendButton label="Send" disabled={busy || !input.trim()} />
           </div>
         </form>
-      }
+      )}
       canvas={
         <div className="space-y-6">
           <div className="h-[340px] lg:h-[420px]">
             <RouteMap hotels={hotelPts} stops={stopPts} onLegs={setLegs} onAdd={add} />
           </div>
-          <Itinerary tour={tour} setTour={setTour} byId={byId} legs={legs} rates={rates} photos={photos} />
+          <Itinerary tour={tour} setTour={setTour} byId={byId} legs={legs} rates={rates} photos={photos} chat={!off} />
           <section>
             <h2 className="mb-3 font-serif text-xl">Hand-picked stays</h2>
             <div className="grid gap-x-7 gap-y-10 sm:grid-cols-2 2xl:grid-cols-3">
@@ -180,9 +194,9 @@ export function Planner({ hotels, photos }: { hotels: TourHotel[]; photos: Promi
   );
 }
 
-function Itinerary({ tour, setTour, byId, legs, rates, photos }: {
+function Itinerary({ tour, setTour, byId, legs, rates, photos, chat }: {
   tour: Tour; setTour: React.Dispatch<React.SetStateAction<Tour>>; byId: Map<string, TourHotel>;
-  legs: Leg[] | null; rates: StopRate[]; photos: Promise<Record<string, string>>;
+  legs: Leg[] | null; rates: StopRate[]; photos: Promise<Record<string, string>>; chat: boolean;
 }) {
   const nights = tour.stops.reduce((n, s) => n + nightsBetween(s.checkin, s.checkout), 0);
   const driveMin = legs?.reduce((n, l) => n + l.minutes, 0) ?? 0;
@@ -202,7 +216,7 @@ function Itinerary({ tour, setTour, byId, legs, rates, photos }: {
           <p className="mt-0.5 text-sm text-ink/70">
             {tour.stops.length
               ? `${tour.stops.length} stop${tour.stops.length > 1 ? "s" : ""} · ${nights} night${nights > 1 ? "s" : ""}${driveMin ? ` · ${hm(driveMin)} driving, ${driveKm} km` : ""}`
-              : "Ask in the chat, or add stays from the map or the list below."}
+              : chat ? "Ask in the chat, or add stays from the map or the list below." : "Add stays from the map or the list below."}
           </p>
         </div>
         <div className="flex gap-2 text-sm">
@@ -259,10 +273,10 @@ function Itinerary({ tour, setTour, byId, legs, rates, photos }: {
                     {r === "loading" || r === undefined ? <p className="text-xs text-ink/60">Checking rates…</p>
                       : r.offer ? (
                         <>
-                          <p className="text-lg leading-tight">{money(r.offer.total, 0)}</p>
+                          <p className="text-lg leading-tight"><span className="text-xs text-ink/70">from</span> {money(r.offer.total, 0)}</p>
                           <p className="text-[11px] text-ink/70">{tour.cars > 1 ? `${tour.cars} rooms · ` : ""}{r.offer.refundable === true ? "Refundable" : r.offer.refundable === false ? "Non-refundable" : "Terms unknown"}</p>
                         </>
-                      ) : <p className="max-w-28 text-xs text-ink/70">{r.error ?? "No rate for these dates"}</p>}
+                      ) : <p className="max-w-28 text-xs text-ink/70">{r.error ?? "No price yet for these dates. Try others."}</p>}
                     {book && <a href={book} className="mt-1.5 inline-block rounded bg-ink px-3 py-1 text-xs text-white hover:bg-oxblood">Choose room</a>}
                   </div>
                 </div>
@@ -280,7 +294,7 @@ function Itinerary({ tour, setTour, byId, legs, rates, photos }: {
           <div className="text-right">
             {loading ? <p className="text-xs text-ink/60">Totting up…</p> : total !== undefined ? (
               <>
-                <p className="text-xl">{money({ amount: total, currency: currency! }, 0)}</p>
+                <p className="text-xl"><span className="text-[13px] text-ink/70">from</span> {money({ amount: total, currency: currency! }, 0)}</p>
                 <p className="text-[11px] text-ink/70">{priced.length === tour.stops.length ? "All stays" : `${priced.length} of ${tour.stops.length} stays priced`}</p>
               </>
             ) : <p className="text-xs text-ink/70">No live prices yet</p>}

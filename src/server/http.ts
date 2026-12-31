@@ -26,6 +26,9 @@ export type PublicBooking = ReturnType<typeof publicBooking>;
 /** Payment SDK environment. Hard-refuses anything but a sandbox key: no real charges in this PoC. */
 export function paymentEnvironment(): "sandbox" {
   const key = process.env.LITEAPI_API_KEY ?? "";
-  if (!/^sand(box)?_/.test(key)) throw new BookingFlowError("Payments are disabled: a LiteAPI sandbox key is required.", 503);
+  if (!/^sand(box)?_/.test(key)) {
+    console.error("[booking] payments refused: LITEAPI_API_KEY is not a sandbox key");
+    throw new BookingFlowError("Payments aren't available just now. Please try again later.", 503);
+  }
   return "sandbox";
 }

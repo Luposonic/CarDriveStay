@@ -90,7 +90,7 @@ export function TourSearch({ trip: searched, hotels, openHotel }: { trip: Trip; 
     if (onTour.has(h.id)) return [{ ...p, kind: "added", label: `${stays.indexOf(onTour.get(h.id)!) + 1} · Added` }];
     if (!next) return []; // nothing left to choose, so just the tour
     const offer = offers?.[h.id];
-    return [offer ? { ...p, kind: "priced", label: money(offer.total, 0) } : { ...p, kind: "unpriced", label: loading ? "…" : "No rate" }];
+    return [offer ? { ...p, kind: "priced", label: `from ${money(offer.total, 0)}` } : { ...p, kind: "unpriced", label: loading ? "…" : "Check dates" }];
   });
   const nearby = from ? [...choices].sort((a, b) => away(a) - away(b)).slice(0, 2).map((h) => h.id) : [];
   const frame = candidate && stays.length ? route.map((p) => p.id)
@@ -353,8 +353,8 @@ function HotelChoice({ hotel: h, offer, loading, nights, cars, km, active, previ
       {km && Number.isFinite(km.n) && <p className="text-[13px] text-ink/70">{km.n} km from {km.from} in a straight line</p>}
       <div className="mt-2 flex min-h-8 items-baseline justify-between gap-3">
         {loading ? <span role="status" aria-label="Checking live price" className="h-6 w-24 animate-pulse rounded-[3px] bg-sand" />
-          : offer ? <p><span className="text-xl">{money(offer.total, 0)}</span> <span className="text-[13px] text-ink/70">{plural(nights, "night")}{cars > 1 ? ` · ${cars} rooms` : ""}</span></p>
-            : <p className="text-sm text-ink/70">No rate for this night</p>}
+          : offer ? <p><span className="text-[13px] text-ink/70">from</span> <span className="text-xl">{money(offer.total, 0)}</span> <span className="text-[13px] text-ink/70">{plural(nights, "night")}{cars > 1 ? ` · ${cars} rooms` : ""}</span></p>
+            : <p className="text-sm underline decoration-line underline-offset-4 group-hover:text-oxblood">Check availability</p>}
         {previewing && <span aria-hidden className="text-sm text-oxblood underline underline-offset-4">See rooms</span>}
       </div>
     </article>

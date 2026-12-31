@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Planner } from "@/components/planner/Planner";
 import { allTourHotels } from "@/domain/tour";
+import { plannerConfigured } from "@/server/planner";
 import { getHotelContent } from "@/providers/liteapi/content";
 
 export const metadata: Metadata = { title: "Plan a tour · Car Drive Stay" };
@@ -17,5 +18,5 @@ async function loadPhotos(): Promise<Record<string, string>> {
 }
 
 export default function PlanPage() {
-  return <Planner hotels={allTourHotels()} photos={loadPhotos()} />;
+  return <Planner hotels={allTourHotels()} photos={loadPhotos()} available={plannerConfigured()} />;
 }

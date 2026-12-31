@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { liteFetch, LiteApiError } from "@/providers/liteapi/client";
+import { liteFetch } from "@/providers/liteapi/client";
 import { CURATED_HOTELS, findCurated } from "@/domain/curated-hotels";
 import { getRegion } from "@/domain/regions";
 
@@ -64,7 +64,8 @@ async function Lookup({ searchParams }: Pick<PageProps<"/curate">, "searchParams
       });
       rows = res.data ?? [];
     } catch (e) {
-      error = e instanceof LiteApiError && e.operation === "config" ? e.message : "LiteAPI didn't answer. Try again.";
+      console.error("[curate]", e instanceof Error ? e.message : e);
+      error = "LiteAPI didn't answer. Try again.";
     }
   }
 

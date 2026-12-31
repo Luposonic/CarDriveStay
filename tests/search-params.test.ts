@@ -4,8 +4,10 @@ import { defaultDates, parseSearch, splitOccupancies } from "@/lib/search-params
 const today = new Date("2026-12-16T09:00:00Z");
 
 describe("parseSearch", () => {
-  it("defaults to two nights, 30 days out", () => {
-    expect(defaultDates(today)).toEqual({ checkin: "2027-01-15", checkout: "2027-01-17" });
+  it("defaults to two midweek nights in the next driving season", () => {
+    expect(defaultDates(today)).toEqual({ checkin: "2027-05-11", checkout: "2027-05-13" });
+    expect(defaultDates(new Date("2027-04-10T09:00:00Z"))).toEqual({ checkin: "2027-09-14", checkout: "2027-09-16" });
+    expect(defaultDates(new Date("2027-08-20T09:00:00Z"))).toEqual({ checkin: "2028-05-09", checkout: "2028-05-11" });
     const r = parseSearch({}, today);
     expect(r.ok).toBe(true);
     expect(r.value).toMatchObject({ adults: 2, nights: 2 });

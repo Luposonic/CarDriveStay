@@ -8,20 +8,20 @@ describe("tour editing", () => {
     let t = appendStop(emptyTour(), "lp5380c", today);
     t = appendStop(t, "lp6556b87d", today);
     expect(t.stops).toEqual([
-      { hotelId: "lp5380c", checkin: "2027-01-15", checkout: "2027-01-17" },
-      { hotelId: "lp6556b87d", checkin: "2027-01-17", checkout: "2027-01-19" },
+      { hotelId: "lp5380c", checkin: "2027-05-11", checkout: "2027-05-13" },
+      { hotelId: "lp6556b87d", checkin: "2027-05-13", checkout: "2027-05-15" },
     ]);
   });
   it("keeps dates continuous when nights change, stops move or are removed", () => {
     let t = appendStop(appendStop(appendStop(emptyTour(), "lp5380c", today), "lp65d66", today), "lp6556b87d", today);
     t = setNights(t, 0, 3);
-    expect(t.stops.map((s) => s.checkin)).toEqual(["2027-01-15", "2027-01-18", "2027-01-20"]);
+    expect(t.stops.map((s) => s.checkin)).toEqual(["2027-05-11", "2027-05-14", "2027-05-16"]);
     t = moveStop(t, 2, 0);
     expect(t.stops.map((s) => [s.hotelId, s.checkin, s.checkout])).toEqual([
-      ["lp6556b87d", "2027-01-15", "2027-01-17"], ["lp5380c", "2027-01-17", "2027-01-20"], ["lp65d66", "2027-01-20", "2027-01-22"],
+      ["lp6556b87d", "2027-05-11", "2027-05-13"], ["lp5380c", "2027-05-13", "2027-05-16"], ["lp65d66", "2027-05-16", "2027-05-18"],
     ]);
     t = removeStop(t, 0);
-    expect(t.stops[0]).toEqual({ hotelId: "lp5380c", checkin: "2027-01-15", checkout: "2027-01-18" });
+    expect(t.stops[0]).toEqual({ hotelId: "lp5380c", checkin: "2027-05-11", checkout: "2027-05-14" });
   });
 });
 

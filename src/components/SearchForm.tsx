@@ -1,9 +1,13 @@
 "use client";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import Form from "next/form";
+import { DatePicker, type Step } from "@/components/DatePicker";
 import { SendButton } from "@/components/SendButton";
 import { REGIONS } from "@/domain/regions";
-import { MAX_ADULTS, MAX_CARS, MAX_PER_ROOM, splitOccupancies } from "@/lib/search-params";
+import { addDays, nightsBetween } from "@/domain/tour";
+import { formatDay } from "@/lib/format";
+import { MAX_ADULTS, MAX_CARS, MAX_PER_ROOM, splitOccupancies, toIsoDate } from "@/lib/search-params";
 
 type Props = {
   checkin: string;
@@ -18,18 +22,28 @@ type Props = {
   showRegion?: boolean;
   /** Tighter padding for the conversation composer. */
   dense?: boolean;
+  /** Start with the calendar open. */
+  pickDates?: boolean;
+  onSubmit?: () => void;
 };
 
-/** GET form styled like a chat composer. Submits without JS; JS adds live room hints. */
+/** GET form styled like a chat composer. Choosing a finish date runs the search; so does the arrow button. */
 export function SearchForm({
   checkin, checkout, adults: initialAdults, cars: initialCars = 1, region = "tuscany",
-  action = "/search", hidden, showRegion = true, dense,
+  action = "/search", hidden, showRegion = true, dense, pickDates = true, onSubmit,
 }: Props) {
   // Next keeps the previous page mounted but hidden, so fixed ids would clash between two of these forms.
   const uid = useId();
   const [adults, setAdults] = useState(initialAdults);
   const [cars, setCars] = useState(Math.min(initialCars, initialAdults));
   const [ci, setCi] = useState(checkin);
+  const [co, setCo] = useState(checkout);
+  const [step, setStep] = useState<Step | undefined>(pickDates ? "start" : undefined);
+  /** A start has been picked and the finish hasn't, so `co` is only a stand-in. */
+  const [endDue, setEndDue] = useState(false);
+  const [today] = useState(() => toIsoDate(new Date()));
+  const form = useRef<HTMLFormElement>(null);
+  const dates = useRef<HTMLDivElement>(null);
 
   const tooManyCars = cars > adults;
   const tooFull = !tooManyCars && Math.ceil(adults / Math.max(cars, 1)) > MAX_PER_ROOM;
@@ -43,12 +57,42 @@ export function SearchForm({
         ? `One room for ${adults} adult${adults > 1 ? "s" : ""}`
         : `${cars} rooms, one per car: ${rooms.map((r) => r.adults).join(" + ")} adults`;
 
-  const tile = "group rounded-[3px] bg-sand px-4 py-2.5 ring-1 ring-transparent transition focus-within:bg-white focus-within:ring-ink";
+  function openAt(s: Step) {
+    if (endDue && s === "end") return; // already asking for it
+    setEndDue(false);
+    setStep(step === s ? undefined : s);
+  }
+  /** Closing early is fine: a new start keeps the trip's length, so the dates always make sense. */
+  function closePicker() {
+    // Don't strand the keyboard on a button that is about to go.
+    if (document.activeElement?.closest("[role=dialog]") && dates.current?.contains(document.activeElement)) {
+      dates.current.querySelector<HTMLButtonElement>(`[data-step=${step}]`)?.focus();
+    }
+    setStep(undefined);
+    setEndDue(false);
+  }
+  function pick(day: string) {
+    if (step === "start") {
+      setCo(addDays(day, nightsBetween(ci, co)));
+      setCi(day);
+      setEndDue(true);
+      setStep("end");
+      return;
+    }
+    // The hidden date fields must hold the new range before the form is read.
+    flushSync(() => { setCo(day); setEndDue(false); setStep(undefined); });
+    if (!invalid) form.current?.requestSubmit();
+  }
+
+  const tileBase = "group rounded-[3px] px-4 py-2.5 ring-1 transition";
+  const tile = `${tileBase} bg-sand ring-transparent focus-within:bg-white focus-within:ring-ink`;
+  const startLabel = showRegion ? "Trip starts" : "Check-in";
+  const endLabel = showRegion ? "Trip ends" : "Check-out";
   const label = "block font-mono text-[11px] uppercase tracking-[0.05em] text-ink/70";
   const input = "mt-0.5 block w-full bg-transparent text-[15px] text-ink outline-none";
 
   return (
-    <Form action={action}
+    <Form ref={form} action={action} onSubmit={() => { closePicker(); onSubmit?.(); }}
       className={`rounded border border-line bg-white shadow-[0_12px_40px_-24px_rgba(50,48,43,0.4)] ${dense ? "p-2.5" : "p-3"}`}>
       {Object.entries(hidden ?? {}).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       <div className="grid grid-cols-2 gap-2">
@@ -64,13 +108,22 @@ export function SearchForm({
         ) : (
           <input type="hidden" name="region" value={region} />
         )}
-        <div className={tile}>
-          <label className={label} htmlFor={`${uid}-checkin`}>{showRegion ? "Trip starts" : "Check-in"}</label>
-          <input id={`${uid}-checkin`} name="checkin" type="date" required value={ci} onChange={(e) => setCi(e.target.value)} className={input} />
-        </div>
-        <div className={tile}>
-          <label className={label} htmlFor={`${uid}-checkout`}>{showRegion ? "Trip ends" : "Check-out"}</label>
-          <input id={`${uid}-checkout`} name="checkout" type="date" required defaultValue={checkout} min={ci} className={input} />
+        <div ref={dates} className="relative col-span-2 grid grid-cols-2 gap-2">
+          <input type="hidden" name="checkin" value={ci} />
+          <input type="hidden" name="checkout" value={co} />
+          {([["start", startLabel, ci], ["end", endLabel, co]] as const).map(([s, text, day]) => (
+            <button key={s} type="button" data-step={s} aria-expanded={step === s} aria-controls={step === s ? `${uid}-dates` : undefined} onClick={() => openAt(s)}
+              className={`${tileBase} cursor-pointer text-left ${step === s ? "bg-white ring-ink" : "bg-sand ring-transparent hover:ring-line"}`}>
+              <span className={label}>{text}</span>
+              <span className={`${input} ${s === "end" && endDue ? "text-ink/70" : ""}`}>
+                {s === "end" && endDue ? "Choose a date" : formatDay(day, { weekday: "short", day: "numeric", month: "short", year: "numeric" })}
+              </span>
+            </button>
+          ))}
+          {step && (
+            <DatePicker key={endDue ? "start" : step} id={`${uid}-dates`} step={step} start={ci} end={endDue ? undefined : co} today={today}
+              startLabel={startLabel} endLabel={endLabel} within={form} onPick={pick} onClose={closePicker} />
+          )}
         </div>
         <div className={tile}>
           <label className={label} htmlFor={`${uid}-adults`}>Adults</label>

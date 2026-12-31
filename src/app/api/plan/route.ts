@@ -19,7 +19,7 @@ export async function POST(req: Request) {
     const tour = validateTour(b?.tour);
     return NextResponse.json(await plan(history, tour.ok ? tour.tour : undefined));
   } catch (e) {
-    if (e instanceof PlannerError) return NextResponse.json({ error: e.userMessage }, { status: e.status });
+    if (e instanceof PlannerError) return NextResponse.json({ error: e.userMessage, unavailable: e.unavailable }, { status: e.status });
     console.error("[plan] unexpected", e instanceof Error ? e.message : e);
     return NextResponse.json({ error: "Something went wrong. Please try again." }, { status: 500 });
   }

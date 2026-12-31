@@ -3,7 +3,6 @@ import Anthropic from "@anthropic-ai/sdk";
 import { allTourHotels, crowKm, nightsBetween, tourHotel, validateTour, type Tour } from "@/domain/tour";
 import { parseSearch } from "@/lib/search-params";
 import { rateCuratedHotels } from "@/providers/liteapi/tour-rates";
-import { LiteApiError } from "@/providers/liteapi/client";
 
 /** Overridable so the model can change without a deploy. Default per Anthropic's current guidance. */
 const MODEL = process.env.PLANNER_MODEL || "claude-opus-5-5";
@@ -12,8 +11,14 @@ const MAX_TOOL_ROUNDS = 6;
 export type ChatTurn = { role: "user" | "assistant"; text: string };
 export type PlannerResult = { reply: string; tour?: Tour };
 
+/** Shown to visitors, so it never mentions configuration. The cause goes to the server log. */
+const UNAVAILABLE = "The AI planner isn't available just now.";
+
+export const plannerConfigured = () => !!process.env.ANTHROPIC_API_KEY;
+
 export class PlannerError extends Error {
-  constructor(public userMessage: string, public status = 500) {
+  /** `unavailable`: the planner can't run at all (no key, or a rejected one), so retrying won't help. */
+  constructor(public userMessage: string, public status = 500, public unavailable = false) {
     super(userMessage);
   }
 }
@@ -147,7 +152,7 @@ async function runTool(name: string, input: ToolInput, state: { tour?: Tour }): 
       return { content: JSON.stringify({ checkin: p.value.checkin, checkout: p.value.checkout, rooms: p.value.cars, sandbox, results: out }) };
     } catch (e) {
       console.error("[planner] rates failed", e instanceof Error ? e.message : e);
-      return { content: e instanceof LiteApiError && e.operation === "config" ? "Rates are not configured." : "The supplier didn't answer. Try again shortly.", isError: true };
+      return { content: "The supplier didn't answer. Try again shortly.", isError: true };
     }
   }
   if (name === "set_tour") {
@@ -165,8 +170,9 @@ async function runTool(name: string, input: ToolInput, state: { tour?: Tour }): 
 }
 
 export async function plan(history: ChatTurn[], current: Tour | undefined, today = new Date()): Promise<PlannerResult> {
-  if (!process.env.ANTHROPIC_API_KEY) {
-    throw new PlannerError("The planner isn't switched on yet: ANTHROPIC_API_KEY is missing on the server.", 503);
+  if (!plannerConfigured()) {
+    console.error("[planner] ANTHROPIC_API_KEY is not set");
+    throw new PlannerError(UNAVAILABLE, 503, true);
   }
   const client = new Anthropic();
   const last = history.at(-1);
@@ -196,7 +202,10 @@ export async function plan(history: ChatTurn[], current: Tour | undefined, today
         messages,
       });
     } catch (e) {
-      if (e instanceof Anthropic.AuthenticationError) throw new PlannerError("The planner's API key was rejected.", 503);
+      if (e instanceof Anthropic.AuthenticationError) {
+        console.error("[planner] ANTHROPIC_API_KEY was rejected");
+        throw new PlannerError(UNAVAILABLE, 503, true);
+      }
       if (e instanceof Anthropic.RateLimitError) throw new PlannerError("The planner is busy. Try again in a moment.", 429);
       if (e instanceof Anthropic.APIError) {
         console.error("[planner] API error", e.status, e.message);

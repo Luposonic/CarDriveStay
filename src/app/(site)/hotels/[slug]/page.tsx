@@ -126,6 +126,6 @@ async function RatesForm({ h, searchParams }: { h: FeaturedHotel; searchParams: 
   const { value: q } = parseSearch(sp);
   return (
     <SearchForm checkin={q.checkin} checkout={q.checkout} adults={q.adults} cars={q.cars} region={h.region} showRegion={false}
-      hidden={{ hotel: h.id }} />
+      hidden={{ hotel: h.id }} pickDates={!sp.checkin} />
   );
 }

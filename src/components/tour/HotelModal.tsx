@@ -91,7 +91,7 @@ export function HotelModal({ hotel: h, dates, adults, cars, onTour, maxNights, o
             {[0, 1].map((i) => <div key={i} className="h-36 animate-pulse rounded bg-sand" />)}
           </div>
         ) : !rooms.offers.length ? (
-          <p className="text-ink/80">No rooms are available for these dates.</p>
+          <p className="text-ink/80">No rooms came back for these dates. Try a different number of nights here, or edit your trip dates at the top of the page.</p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
             {rooms.offers.map((o) => {

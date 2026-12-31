@@ -19,7 +19,7 @@ export function TripBar({ trip, startOpen = false }: { trip: Trip; startOpen?: b
       </button>
       {open && (
         <div className="absolute inset-x-4 top-full mx-auto mt-2 max-w-lg">
-          <SearchForm {...trip} dense />
+          <SearchForm {...trip} dense onSubmit={() => setOpen(false)} />
         </div>
       )}
     </div>

@@ -31,4 +31,13 @@ describe("planner loop", () => {
     expect(second.content).toMatch(/not on the curated hotel list/);
     expect(create.mock.calls[0][0].model).toBe("claude-opus-5-5");
   });
+
+  it("never tells visitors about a missing key", async () => {
+    delete process.env.ANTHROPIC_API_KEY;
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const e = await plan([{ role: "user", text: "Tuscany" }], undefined).catch((x) => x);
+    expect(e).toMatchObject({ status: 503, unavailable: true });
+    expect(e.userMessage).not.toMatch(/key|configur|server/i);
+    log.mockRestore();
+  });
 });
