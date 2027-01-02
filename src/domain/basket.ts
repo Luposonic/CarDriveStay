@@ -9,7 +9,7 @@ export type TourStay = {
   checkin: string;
   checkout: string;
   adults: number;
-  cars: number;
+  rooms: number;
   offerId: string;
   roomName: string;
   boardName?: string;
@@ -61,7 +61,7 @@ export function basketTotal(stays: TourStay[]): Money | undefined {
 }
 
 /** The whole tour's dates and party, as searched for. Stays fill it one after another. */
-export type Trip = { region: string; checkin: string; checkout: string; adults: number; cars: number };
+export type Trip = { region: string; checkin: string; checkout: string; adults: number; rooms: number };
 export type StayDates = { checkin: string; checkout: string };
 
 /** How long a new stop is, until the visitor can choose. Each stay's nights are its own checkin and checkout. */
@@ -76,7 +76,7 @@ export function activeStays(stays: TourStay[], today: string): TourStay[] {
 export function fitsTrip(stays: TourStay[], trip: Trip): boolean {
   if (!stays.length) return true;
   const { checkin, checkout } = tripSpan(stays);
-  return stays.every((s) => s.adults === trip.adults && s.cars === trip.cars) && checkin <= trip.checkout && trip.checkin <= checkout;
+  return stays.every((s) => s.adults === trip.adults && s.rooms === trip.rooms) && checkin <= trip.checkout && trip.checkin <= checkout;
 }
 
 /** The trip's dates, stretched if needed to cover every stay already chosen. */
@@ -106,7 +106,7 @@ export const totalNights = (stays: StayDates[]) => stays.reduce((n, s) => n + ni
 /** The split hotel list and map for a trip, optionally with one hotel already open on its own dates. */
 export function searchHref(t: Trip, open?: { hotelId: string } & Partial<StayDates>): string {
   return `/search?${new URLSearchParams({
-    region: t.region, checkin: t.checkin, checkout: t.checkout, adults: String(t.adults), cars: String(t.cars),
+    region: t.region, checkin: t.checkin, checkout: t.checkout, adults: String(t.adults), rooms: String(t.rooms),
     ...(open && { hotel: open.hotelId }), ...(open?.checkin && open.checkout && { in: open.checkin, out: open.checkout }),
   })}`;
 }

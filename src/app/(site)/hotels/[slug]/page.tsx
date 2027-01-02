@@ -41,7 +41,7 @@ export default async function HotelLandingPage({ params, searchParams }: PagePro
           <p className="mt-5 max-w-xl text-xl leading-relaxed text-ink/80">{page.lead}</p>
           <div className="mt-8 max-w-xl">
             <h2 className="eyebrow mb-2.5 text-ink/70">Check rooms and live rates</h2>
-            <Suspense fallback={<div className="h-[204px] rounded border border-line bg-white" />}>
+            <Suspense fallback={<div className="h-[140px] rounded border border-line bg-white" />}>
               <RatesForm h={h} searchParams={searchParams} />
             </Suspense>
           </div>
@@ -125,7 +125,7 @@ async function RatesForm({ h, searchParams }: { h: FeaturedHotel; searchParams: 
   await io(); // parseSearch reads today's date: render per request
   const { value: q } = parseSearch(sp);
   return (
-    <SearchForm checkin={q.checkin} checkout={q.checkout} adults={q.adults} cars={q.cars} region={h.region} showRegion={false}
-      hidden={{ hotel: h.id }} pickDates={!sp.checkin} />
+    <SearchForm checkin={q.checkin} checkout={q.checkout} adults={q.adults} rooms={q.rooms} region={h.region} showRegion={false}
+      hidden={{ hotel: h.id }} />
   );
 }

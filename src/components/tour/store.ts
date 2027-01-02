@@ -15,7 +15,9 @@ export function readTour(): TourStay[] {
     let stays = EMPTY;
     try {
       const parsed = JSON.parse(raw ?? "[]");
-      if (Array.isArray(parsed)) stays = parsed.filter((s) => s?.hotelId && s.offerId && s.checkin && s.checkout && s.total);
+      if (Array.isArray(parsed)) stays = parsed.filter((s) => s?.hotelId && s.offerId && s.checkin && s.checkout && s.total)
+        // Tours saved before January 2027 called the room count "cars".
+        .map(({ cars, ...s }) => ({ ...s, rooms: s.rooms ?? cars ?? 1 }));
     } catch {}
     cache = { raw, stays };
   }
@@ -62,7 +64,7 @@ export function tripFor(stays: TourStay[]): Trip {
   const own = tripSpan(stays);
   const joins = saved.checkin && saved.checkout && saved.checkin <= own.checkout && own.checkin <= saved.checkout;
   return {
-    region: saved.region ?? first.region, adults: first.adults, cars: first.cars,
+    region: saved.region ?? first.region, adults: first.adults, rooms: first.rooms,
     ...(joins ? tripSpan(stays, { checkin: saved.checkin!, checkout: saved.checkout! }) : own),
   };
 }

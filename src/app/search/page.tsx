@@ -23,22 +23,22 @@ async function Search({ searchParams }: Pick<PageProps<"/search">, "searchParams
   const first = (k: string) => (Array.isArray(params[k]) ? params[k]?.[0] : params[k]) as string | undefined;
   await io(); // parseSearch reads today's date: render per request
   const parsed = parseSearch(params);
-  const { checkin, checkout, adults, cars } = parsed.value;
+  const { checkin, checkout, adults, rooms } = parsed.value;
   const hotelId = primaryId(first("hotel") ?? "");
   const region = getRegion(first("region") ?? "")?.slug ?? allTourHotels().find((h) => h.id === hotelId)?.region ?? "tuscany";
-  const trip: Trip = { region, checkin, checkout, adults, cars };
+  const trip: Trip = { region, checkin, checkout, adults, rooms };
 
   if (!parsed.ok) {
     return (
       <>
         <TripBar trip={trip} startOpen />
-        <p role="alert" className="mx-auto max-w-lg px-5 pt-[26rem] text-center text-oxblood">{parsed.error}</p>
+        <p role="alert" className="mx-auto max-w-lg px-5 pt-64 text-center text-oxblood">{parsed.error}</p>
       </>
     );
   }
 
   // ?hotel= opens that hotel straight away, on its own dates (in, out) or for the whole trip.
-  const own = parseSearch({ checkin: first("in") ?? checkin, checkout: first("out") ?? checkout, adults: String(adults), cars: String(cars) });
+  const own = parseSearch({ checkin: first("in") ?? checkin, checkout: first("out") ?? checkout, adults: String(adults), rooms: String(rooms) });
   const openHotel = hotelId && own.ok ? { hotelId, checkin: own.value.checkin, checkout: own.value.checkout } : undefined;
   return <TourSearch key={searchHref(trip, openHotel)} trip={trip} hotels={allTourHotels()} openHotel={openHotel} />;
 }

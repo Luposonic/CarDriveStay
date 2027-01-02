@@ -12,7 +12,7 @@ export function PromptBox() {
     <>
       <Form action="/plan" className="relative rounded border border-line bg-white shadow-[0_12px_40px_-24px_rgba(50,48,43,0.4)] focus-within:border-ink">
         <textarea ref={field} name="q" required rows={4} maxLength={2000} aria-label="Describe the drive you have in mind"
-          placeholder="e.g. Five days in Motor Valley in May, 4 of us in 2 cars, with the Ferrari Museum and Imola"
+          placeholder="e.g. Five days in Motor Valley in May, 4 of us in 2 rooms, with the Ferrari Museum and Imola"
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit(); }
           }}

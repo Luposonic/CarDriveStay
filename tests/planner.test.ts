@@ -18,8 +18,8 @@ describe("planner loop", () => {
 
   it("only accepts curated hotels and returns the validated tour", async () => {
     create
-      .mockResolvedValueOnce({ stop_reason: "tool_use", content: [tool("a", "set_tour", { adults: 2, cars: 1, stops: [{ hotel_id: "ritz-paris", checkin: "2027-05-10", checkout: "2027-05-12" }] })] })
-      .mockResolvedValueOnce({ stop_reason: "tool_use", content: [tool("b", "set_tour", { adults: 2, cars: 1, stops: [{ hotel_id: "lp5380c", checkin: "2027-05-10", checkout: "2027-05-12" }, { hotel_id: "lp6556b87d", checkin: "2027-05-12", checkout: "2027-05-14" }] })] })
+      .mockResolvedValueOnce({ stop_reason: "tool_use", content: [tool("a", "set_tour", { adults: 2, rooms: 1, stops: [{ hotel_id: "ritz-paris", checkin: "2027-05-10", checkout: "2027-05-12" }] })] })
+      .mockResolvedValueOnce({ stop_reason: "tool_use", content: [tool("b", "set_tour", { adults: 2, rooms: 1, stops: [{ hotel_id: "lp5380c", checkin: "2027-05-10", checkout: "2027-05-12" }, { hotel_id: "lp6556b87d", checkin: "2027-05-12", checkout: "2027-05-14" }] })] })
       .mockResolvedValueOnce({ stop_reason: "end_turn", content: [{ type: "text", text: "Two stops, Chianti then the Dolomites." }] });
 
     const r = await plan([{ role: "user", text: "Tuscany then mountains" }], undefined, new Date("2026-12-16T00:00:00Z"));

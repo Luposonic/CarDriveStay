@@ -28,7 +28,7 @@ async function ensureBooking(s: TourStay): Promise<PublicBooking> {
   }
   const { ok, body } = await post("/api/bookings", {
     hotelId: s.hotelId, hotelName: s.hotelName, offerId: s.offerId, checkin: s.checkin, checkout: s.checkout,
-    occupancies: splitOccupancies(s.adults, s.cars),
+    occupancies: splitOccupancies(s.adults, s.rooms),
     shown: { total: s.total, roomName: s.roomName, boardName: s.boardName, cancellation: s.cancellation },
   });
   if (!ok) throw new Error(body.error ?? "Could not start booking");

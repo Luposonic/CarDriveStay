@@ -7,8 +7,8 @@ import { rateCuratedHotels, type TourOffer } from "@/providers/liteapi/tour-rate
 export async function POST(req: Request) {
   const v = validateTour(await req.json().catch(() => null));
   if (!v.ok) return NextResponse.json({ error: v.errors[0] }, { status: 400 });
-  const { adults, cars, stops } = v.tour;
-  const occupancies = splitOccupancies(adults, cars);
+  const { adults, rooms, stops } = v.tour;
+  const occupancies = splitOccupancies(adults, rooms);
   const results = await Promise.all(stops.map(async (s): Promise<{ offer: TourOffer | null; error?: string }> => {
     try {
       const { offers } = await rateCuratedHotels({ hotelIds: [s.hotelId], checkin: s.checkin, checkout: s.checkout, occupancies, nights: nightsBetween(s.checkin, s.checkout) });

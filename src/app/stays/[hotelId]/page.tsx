@@ -9,6 +9,6 @@ export default function StayPage(props: PageProps<"/stays/[hotelId]">) {
 async function ToSearch({ params, searchParams }: PageProps<"/stays/[hotelId]">): Promise<never> {
   const [{ hotelId }, sp] = await Promise.all([params, searchParams]);
   const q = new URLSearchParams({ hotel: hotelId });
-  for (const k of ["region", "checkin", "checkout", "adults", "cars"]) if (typeof sp[k] === "string") q.set(k, sp[k]);
+  for (const k of ["region", "checkin", "checkout", "adults", "rooms", "cars"]) if (typeof sp[k] === "string") q.set(k, sp[k]);
   redirect(`/search?${q}`);
 }

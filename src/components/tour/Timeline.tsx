@@ -137,7 +137,7 @@ function StayCard({ stay: s, n, contact }: { stay: TourStay; n: number; contact?
             <p className="text-xl">{money(s.total)}</p>
           </div>
           <h4 className="mt-0.5 font-serif text-xl leading-snug">{s.hotelName}</h4>
-          <p className="mt-1 text-sm text-ink/80">{dateRange(s.checkin, s.checkout)}{s.cars > 1 ? ` · ${s.cars} rooms` : ""}</p>
+          <p className="mt-1 text-sm text-ink/80">{dateRange(s.checkin, s.checkout)}{s.rooms > 1 ? ` · ${s.rooms} rooms` : ""}</p>
           <p className="mt-0.5 text-sm text-ink/70">{[s.roomName, s.boardName, s.cancellation].filter(Boolean).join(" · ")}</p>
           <ContactLine contact={contact} />
           {s.bookingId && <Link href={`/confirmation/${s.bookingId}`} className="mt-2.5 inline-block text-sm text-oxblood underline underline-offset-4">Booked: see confirmation</Link>}

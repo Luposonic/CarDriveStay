@@ -8,7 +8,7 @@ import { RouteMap, type Leg } from "@/components/planner/RouteMap";
 import { basketTotal, findClash, nextStop, searchHref, stayKey, stretchStay, totalNights, tripSpan, type TourStay } from "@/domain/basket";
 import { hotelPageFor } from "@/domain/hotel-pages";
 import { addDays, nightsBetween, primaryId, type TourHotel } from "@/domain/tour";
-import { formatDay, hm, money } from "@/lib/format";
+import { formatDay, hm, money, partyText } from "@/lib/format";
 import { CheckoutButton } from "./CheckoutButton";
 import { ContactLine, type Contact } from "./ContactLine";
 import { trimTrip, tripFor, updateTour, useTour } from "./store";
@@ -77,7 +77,7 @@ function Review({ stays, hotels, contacts }: { stays: TourStay[]; hotels: TourHo
         <div className={`flex-1 px-5 pt-6 lg:overflow-y-auto lg:px-8 lg:pt-8 lg:pb-10 ${allBooked ? "pb-10" : "pb-44"}`}>
           {!allBooked && <Link href={searchHref(trip)} className="text-sm text-ink/70 hover:text-oxblood"><span aria-hidden>‹</span> Back to the map</Link>}
           <h1 className="mt-3 font-serif text-4xl tracking-tight">{allBooked ? "Your tour is booked" : "Review your tour"}</h1>
-          <p className="mt-1.5 text-ink/70">{dateRange(span.checkin, span.checkout)} · {plural(stays[0].adults, "adult")} in {plural(stays[0].cars, "car")}</p>
+          <p className="mt-1.5 text-ink/70">{dateRange(span.checkin, span.checkout)} · {partyText(stays[0])}</p>
 
           {allBooked ? (
             <>
@@ -158,7 +158,7 @@ function HotelRow({ stay: s, n, contact, changeHref, next, leg, routing, gone, o
             <p className="text-xl">{money(s.total)}</p>
           </div>
           <ContactLine contact={contact} />
-          <p className="mt-1.5 text-sm text-ink/80">{dateRange(s.checkin, s.checkout)}{s.cars > 1 ? ` · ${s.cars} rooms` : ""}</p>
+          <p className="mt-1.5 text-sm text-ink/80">{dateRange(s.checkin, s.checkout)}{s.rooms > 1 ? ` · ${s.rooms} rooms` : ""}</p>
           <p className="mt-0.5 text-sm text-ink/70">{[s.roomName, s.boardName, s.cancellation].filter(Boolean).join(" · ")}</p>
           {gone && <p className="mt-1 text-sm text-oxblood">This room is no longer available.</p>}
           <div className="mt-1.5 flex flex-wrap gap-x-5 text-sm">

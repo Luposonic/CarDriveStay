@@ -40,12 +40,12 @@ function catalogue(): string {
 
 const SYSTEM = `You are the trip planner for Car Drive Stay, a booking site for people touring by car (car clubs, enthusiast groups, couples on a driving holiday). You chat in a narrow side panel next to a map and an itinerary.
 
-Your job: understand the trip (where, when, how many people, how many cars, how many nights, what kind of driving), then build a multi-stop tour from the hotel list below and put it on the map with set_tour.
+Your job: understand the trip (where, when, how many people, how many rooms, how many nights, what kind of driving), then build a multi-stop tour from the hotel list below and put it on the map with set_tour.
 
 Hard rules:
 - Only ever suggest hotels from this list, by their id. Never invent or mention other hotels. If nothing fits, say so plainly.
 - Never state a price or availability you did not get from check_rates in this conversation. Sandbox rates are patchy, so missing rates are common; say so and suggest nearby dates or another stop.
-- One room per car. Cars can't exceed adults, and at most 4 people per car.
+- Ask about rooms, not rooms: two friends sharing a car may want a room each. Rooms can't exceed people, and at most 4 people per room.
 - Museums, factories and circuits near a hotel can shape the route, but this site books hotels only. Never say or imply you can book tickets, factory tours or track time; tell people to arrange those directly and check opening days.
 - Parking notes are unverified with the hotels. Don't overstate them.
 - Drive times you give before the map shows them are rough. The map draws the real driving route.
@@ -53,7 +53,7 @@ Hard rules:
 How to behave:
 - Be brief and warm, like a well-travelled friend. 2 to 5 short sentences, or a short list with "- " bullets. Plain text only: no headings, no tables, no bold.
 - Never use an em dash. Use an en dash or a comma instead.
-- Propose something concrete early rather than asking many questions. If dates or party size are missing, assume 2 adults in 1 car and a start about a month out, say you assumed it, and invite changes.
+- Propose something concrete early rather than asking many questions. If dates or party size are missing, assume 2 people in 1 room and a start about a month out, say you assumed it, and invite changes.
 - When you propose or change a tour, call set_tour with the full ordered list of stops (check-in of each stop = check-out of the previous unless the user wants gaps). Then check rates for each stop's dates.
 - The current tour on screen is given to you with each message. The user can also edit it by hand; respect their edits.
 - Booking is per hotel: each stop on the itinerary has its own "Book" button. There is no single checkout for the whole tour yet.
@@ -86,9 +86,9 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
         checkin: { type: "string", description: "YYYY-MM-DD" },
         checkout: { type: "string", description: "YYYY-MM-DD" },
         adults: { type: "integer" },
-        cars: { type: "integer", description: "Number of cars, which is the number of rooms." },
+        rooms: { type: "integer", description: "Number of hotel rooms." },
       },
-      required: ["hotel_ids", "checkin", "checkout", "adults", "cars"],
+      required: ["hotel_ids", "checkin", "checkout", "adults", "rooms"],
     },
   },
   {
@@ -101,7 +101,7 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
       additionalProperties: false,
       properties: {
         adults: { type: "integer" },
-        cars: { type: "integer" },
+        rooms: { type: "integer" },
         stops: {
           type: "array",
           items: {
@@ -116,7 +116,7 @@ const TOOLS: Anthropic.Beta.BetaTool[] = [
           },
         },
       },
-      required: ["adults", "cars", "stops"],
+      required: ["adults", "rooms", "stops"],
     },
   },
 ];
@@ -127,7 +127,7 @@ function describeTour(tour: Tour | undefined): string {
     const h = tourHotel(s.hotelId);
     return `${i + 1}. ${h?.name ?? s.hotelId} (id ${s.hotelId}), ${s.checkin} to ${s.checkout}, ${nightsBetween(s.checkin, s.checkout)} nights`;
   });
-  return `Party: ${tour.adults} adults in ${tour.cars} car(s).\n${lines.join("\n")}`;
+  return `Party: ${tour.adults} people in ${tour.rooms} room(s).\n${lines.join("\n")}`;
 }
 
 type ToolInput = Record<string, unknown>;
@@ -135,7 +135,7 @@ type ToolInput = Record<string, unknown>;
 async function runTool(name: string, input: ToolInput, state: { tour?: Tour }): Promise<{ content: string; isError?: boolean }> {
   if (name === "check_rates") {
     const ids = Array.isArray(input.hotel_ids) ? input.hotel_ids.filter((x): x is string => typeof x === "string").slice(0, allTourHotels().length) : [];
-    const p = parseSearch({ checkin: String(input.checkin), checkout: String(input.checkout), adults: String(input.adults), cars: String(input.cars) });
+    const p = parseSearch({ checkin: String(input.checkin), checkout: String(input.checkout), adults: String(input.adults), rooms: String(input.rooms) });
     if (!p.ok) return { content: p.error, isError: true };
     const unknown = ids.filter((id) => !tourHotel(id));
     if (unknown.length) return { content: `Not on the hotel list: ${unknown.join(", ")}`, isError: true };
@@ -149,7 +149,7 @@ async function runTool(name: string, input: ToolInput, state: { tour?: Tour }): 
         room: o?.roomName ?? null,
         refundable: o?.refundable ?? null,
       }));
-      return { content: JSON.stringify({ checkin: p.value.checkin, checkout: p.value.checkout, rooms: p.value.cars, sandbox, results: out }) };
+      return { content: JSON.stringify({ checkin: p.value.checkin, checkout: p.value.checkout, rooms: p.value.rooms, sandbox, results: out }) };
     } catch (e) {
       console.error("[planner] rates failed", e instanceof Error ? e.message : e);
       return { content: "The supplier didn't answer. Try again shortly.", isError: true };
@@ -159,7 +159,7 @@ async function runTool(name: string, input: ToolInput, state: { tour?: Tour }): 
     const stops = Array.isArray(input.stops) ? input.stops : [];
     const v = validateTour({
       adults: input.adults,
-      cars: input.cars,
+      rooms: input.rooms,
       stops: stops.map((s: { hotel_id?: unknown; checkin?: unknown; checkout?: unknown }) => ({ hotelId: s?.hotel_id, checkin: s?.checkin, checkout: s?.checkout })),
     });
     if (!v.ok) return { content: v.errors.join("\n"), isError: true };

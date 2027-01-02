@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { addStay, basketTotal, findClash, fitsTrip, nextCheckin, nextStop, searchHref, stretchStay, tripSpan, tourDays, type TourStay } from "@/domain/basket";
 
 const stay = (hotelId: string, checkin: string, checkout: string, p: Partial<TourStay> = {}): TourStay => ({
-  hotelId, hotelName: hotelId, region: "tuscany", checkin, checkout, adults: 2, cars: 1, offerId: `${hotelId}-offer`,
+  hotelId, hotelName: hotelId, region: "tuscany", checkin, checkout, adults: 2, rooms: 1, offerId: `${hotelId}-offer`,
   roomName: "Double", cancellation: "Non-refundable", total: { amount: 100, currency: "EUR" }, ...p,
 });
 const today = "2027-01-01";
@@ -71,10 +71,10 @@ describe("nextStop", () => {
 });
 
 describe("trips", () => {
-  const whole = { ...trip, region: "tuscany", adults: 2, cars: 1 };
+  const whole = { ...trip, region: "tuscany", adults: 2, rooms: 1 };
   it("keeps a tour with a new search only for the same party and joining dates", () => {
     expect(fitsTrip([a], whole)).toBe(true);
-    expect(fitsTrip([a], { ...whole, cars: 2 })).toBe(false);
+    expect(fitsTrip([a], { ...whole, rooms: 2 })).toBe(false);
     expect(fitsTrip([a], { ...whole, checkin: "2027-06-01", checkout: "2027-06-03" })).toBe(false);
   });
   it("stretches to cover the hotels already chosen", () => {

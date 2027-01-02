@@ -3,7 +3,7 @@ import type { LiteHotelRates, LiteHotelSummary, LiteRoomType } from "./types";
 
 /**
  * Pick the cheapest offer across room types for a hotel.
- * A room type is one bookable offer; with several occupancies (one room per car) its rates[] holds
+ * A room type is one bookable offer; with several occupancies (one per room) its rates[] holds
  * one rate per room, so the offer total is offerRetailRate, or the sum of its rates if that is missing.
  */
 export function cheapestOffer(roomTypes: LiteRoomType[] | undefined, nights: number): CheapestOffer | undefined {

@@ -12,7 +12,7 @@ import {
 import { hotelPageFor } from "@/domain/hotel-pages";
 import { getRegion } from "@/domain/regions";
 import { addDays, crowKm, nightsBetween, primaryId, type TourHotel } from "@/domain/tour";
-import { formatDay, hm, money } from "@/lib/format";
+import { formatDay, hm, money, partyText } from "@/lib/format";
 import type { TourOffer } from "@/providers/liteapi/tour-rates";
 import { HotelModal } from "./HotelModal";
 import { Modal } from "./Modal";
@@ -140,7 +140,7 @@ export function TourSearch({ trip: searched, hotels, openHotel }: { trip: Trip; 
   const opened = open && byId.get(open.hotelId);
   const driveText = (d: Drive) => <DriveLine key={d.to} from={byId.get(d.from)!.name} to={byId.get(d.to)!.name} d={d} />;
   const card = (h: TourHotel, i: number) => (
-    <HotelChoice key={h.id} hotel={h} offer={offers?.[h.id]} loading={loading} cars={trip.cars} nights={next ? nightsBetween(next.checkin, next.checkout) : 1}
+    <HotelChoice key={h.id} hotel={h} offer={offers?.[h.id]} loading={loading} rooms={trip.rooms} nights={next ? nightsBetween(next.checkin, next.checkout) : 1}
       km={from ? { n: away(h), from: from.name } : undefined} active={selected === h.id} previewing={candidate?.id === h.id && stays.length > 0} eager={i < 4}
       onChoose={() => choose(h.id)} onHover={(on) => setHovered(on ? h.id : undefined)} />
   );
@@ -167,7 +167,7 @@ export function TourSearch({ trip: searched, hotels, openHotel }: { trip: Trip; 
             {!joins && (
               <div className="rounded border border-line bg-white p-4 text-sm leading-relaxed">
                 <p>
-                  You have a tour in progress: {current.map((s) => s.hotelName).join(", ")}, {dateRange(tripSpan(current).checkin, tripSpan(current).checkout)} for {plural(current[0].adults, "adult")} in {plural(current[0].cars, "car")}.
+                  You have a tour in progress: {current.map((s) => s.hotelName).join(", ")}, {dateRange(tripSpan(current).checkin, tripSpan(current).checkout)} for {partyText(current[0])}.
                   Adding a hotel here starts a new one in its place.{current.some((s) => s.booked) && " Hotels you've already booked stay booked."}
                 </p>
                 <Link href="/tour" className="mt-2 inline-block underline underline-offset-4 hover:text-oxblood">Go back to that tour</Link>
@@ -252,7 +252,7 @@ export function TourSearch({ trip: searched, hotels, openHotel }: { trip: Trip; 
       </div>
 
       {open && opened && (
-        <HotelModal key={open.hotelId} hotel={opened} dates={open} adults={trip.adults} cars={trip.cars} onTour={onTour.has(opened.id)}
+        <HotelModal key={open.hotelId} hotel={opened} dates={open} adults={trip.adults} rooms={trip.rooms} onTour={onTour.has(opened.id)}
           maxNights={maxNights(open)} onNights={(n) => setOpen({ ...open, checkout: addDays(open.checkin, n) })}
           drive={drivesOf(opened.id).length ? <div className="space-y-1.5">{drivesOf(opened.id).map(driveText)}</div> : undefined}
           onAdd={add} onClose={() => setOpen(undefined)} />
@@ -293,8 +293,8 @@ export function TourSearch({ trip: searched, hotels, openHotel }: { trip: Trip; 
 }
 
 /** Cheapest live rate at every hotel for the next stop's dates. */
-function useOffers(dates: StayDates | undefined, party: { adults: number; cars: number }) {
-  const key = dates ? new URLSearchParams({ checkin: dates.checkin, checkout: dates.checkout, adults: String(party.adults), cars: String(party.cars) }).toString() : "";
+function useOffers(dates: StayDates | undefined, party: { adults: number; rooms: number }) {
+  const key = dates ? new URLSearchParams({ checkin: dates.checkin, checkout: dates.checkout, adults: String(party.adults), rooms: String(party.rooms) }).toString() : "";
   const [result, setResult] = useState<{ key: string; offers?: Offers; error?: string }>({ key: "" });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -328,8 +328,8 @@ function DriveLine({ from, to, d }: { from: string; to: string; d: Drive }) {
 
 const Grid = ({ children }: { children: React.ReactNode }) => <div className="grid gap-x-6 gap-y-9 sm:grid-cols-2">{children}</div>;
 
-function HotelChoice({ hotel: h, offer, loading, nights, cars, km, active, previewing, eager, onChoose, onHover }: {
-  hotel: TourHotel; offer?: TourOffer | null; loading: boolean; nights: number; cars: number; km?: { n: number; from: string };
+function HotelChoice({ hotel: h, offer, loading, nights, rooms, km, active, previewing, eager, onChoose, onHover }: {
+  hotel: TourHotel; offer?: TourOffer | null; loading: boolean; nights: number; rooms: number; km?: { n: number; from: string };
   active: boolean; previewing: boolean; eager: boolean; onChoose: () => void; onHover: (on: boolean) => void;
 }) {
   const page = hotelPageFor(h.id)?.page;
@@ -353,7 +353,7 @@ function HotelChoice({ hotel: h, offer, loading, nights, cars, km, active, previ
       {km && Number.isFinite(km.n) && <p className="text-[13px] text-ink/70">{km.n} km from {km.from} in a straight line</p>}
       <div className="mt-2 flex min-h-8 items-baseline justify-between gap-3">
         {loading ? <span role="status" aria-label="Checking live price" className="h-6 w-24 animate-pulse rounded-[3px] bg-sand" />
-          : offer ? <p><span className="text-[13px] text-ink/70">from</span> <span className="text-xl">{money(offer.total, 0)}</span> <span className="text-[13px] text-ink/70">{plural(nights, "night")}{cars > 1 ? ` · ${cars} rooms` : ""}</span></p>
+          : offer ? <p><span className="text-[13px] text-ink/70">from</span> <span className="text-xl">{money(offer.total, 0)}</span> <span className="text-[13px] text-ink/70">{plural(nights, "night")}{rooms > 1 ? ` · ${rooms} rooms` : ""}</span></p>
             : <p className="text-sm underline decoration-line underline-offset-4 group-hover:text-oxblood">Check availability</p>}
         {previewing && <span aria-hidden className="text-sm text-oxblood underline underline-offset-4">See rooms</span>}
       </div>

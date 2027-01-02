@@ -5,12 +5,12 @@ import { REGIONS } from "./regions";
 import { defaultDates, parseSearch } from "@/lib/search-params";
 
 export type TourStop = { hotelId: string; checkin: string; checkout: string };
-export type Tour = { adults: number; cars: number; stops: TourStop[] };
+export type Tour = { adults: number; rooms: number; stops: TourStop[] };
 
 export const MAX_STOPS = 8;
 const DAY = 86_400_000;
 
-export const emptyTour = (): Tour => ({ adults: 2, cars: 1, stops: [] });
+export const emptyTour = (): Tour => ({ adults: 2, rooms: 1, stops: [] });
 
 export function addDays(iso: string, n: number): string {
   return new Date(Date.parse(iso + "T00:00:00Z") + n * DAY).toISOString().slice(0, 10);
@@ -87,7 +87,7 @@ export function validateTour(input: unknown, today = new Date()): { ok: true; to
   if (!t || typeof t !== "object" || !Array.isArray(t.stops)) return { ok: false, errors: ["Tour must have a stops list."] };
   if (t.stops.length > MAX_STOPS) errors.push(`A tour can have at most ${MAX_STOPS} stops.`);
   const adults = Number(t.adults);
-  const cars = Number(t.cars);
+  const rooms = Number(t.rooms);
   const stops: TourStop[] = [];
   t.stops.slice(0, MAX_STOPS).forEach((raw, i) => {
     const s = raw as Partial<TourStop>;
@@ -96,14 +96,14 @@ export function validateTour(input: unknown, today = new Date()): { ok: true; to
       errors.push(`Stop ${i + 1}: "${String(s?.hotelId)}" is not on the curated hotel list.`);
       return;
     }
-    const p = parseSearch({ checkin: s.checkin, checkout: s.checkout, adults: String(adults), cars: String(cars) }, today);
+    const p = parseSearch({ checkin: s.checkin, checkout: s.checkout, adults: String(adults), rooms: String(rooms) }, today);
     if (!p.ok) errors.push(`Stop ${i + 1}: ${p.error}`);
     stops.push({ hotelId: id, checkin: String(s.checkin), checkout: String(s.checkout) });
   });
   for (let i = 1; i < stops.length; i++) {
     if (stops[i].checkin < stops[i - 1].checkout) errors.push(`Stop ${i + 1} starts before stop ${i} ends.`);
   }
-  return errors.length ? { ok: false, errors } : { ok: true, tour: { adults, cars, stops } };
+  return errors.length ? { ok: false, errors } : { ok: true, tour: { adults, rooms, stops } };
 }
 
 /** Straight-line distance in km. The map shows real driving routes; this is only a rough guide for the planner. */

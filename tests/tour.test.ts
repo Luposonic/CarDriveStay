@@ -27,11 +27,11 @@ describe("tour editing", () => {
 
 describe("validateTour", () => {
   it("accepts curated ids, mapping duplicates to the primary id", () => {
-    const v = validateTour({ adults: 4, cars: 2, stops: [{ hotelId: "lp6747b", checkin: "2027-05-10", checkout: "2027-05-12" }] }, today);
-    expect(v).toEqual({ ok: true, tour: { adults: 4, cars: 2, stops: [{ hotelId: "lp655b1a84", checkin: "2027-05-10", checkout: "2027-05-12" }] } });
+    const v = validateTour({ adults: 4, rooms: 2, stops: [{ hotelId: "lp6747b", checkin: "2027-05-10", checkout: "2027-05-12" }] }, today);
+    expect(v).toEqual({ ok: true, tour: { adults: 4, rooms: 2, stops: [{ hotelId: "lp655b1a84", checkin: "2027-05-10", checkout: "2027-05-12" }] } });
   });
   it("rejects invented hotels, overlaps and bad parties", () => {
-    const v = validateTour({ adults: 1, cars: 2, stops: [
+    const v = validateTour({ adults: 1, rooms: 2, stops: [
       { hotelId: "made-up", checkin: "2027-05-10", checkout: "2027-05-12" },
       { hotelId: "lp5380c", checkin: "2027-05-10", checkout: "2027-05-12" },
       { hotelId: "lp65d66", checkin: "2027-05-11", checkout: "2027-05-13" },
@@ -39,7 +39,7 @@ describe("validateTour", () => {
     expect(v.ok).toBe(false);
     if (!v.ok) {
       expect(v.errors.join(" ")).toMatch(/not on the curated hotel list/);
-      expect(v.errors.join(" ")).toMatch(/cars can't exceed adults/);
+      expect(v.errors.join(" ")).toMatch(/more rooms than people/);
       expect(v.errors.join(" ")).toMatch(/starts before stop 1 ends/);
     }
   });

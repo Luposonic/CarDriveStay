@@ -27,3 +27,14 @@ export function phoneNumber(raw?: string): string | undefined {
   const n = raw?.trim().replace(/-/g, " ");
   return n ? (n.startsWith("+") ? n : `+${n}`) : undefined;
 }
+
+/** "2 people, 1 room". */
+export function partyText(p: { adults: number; rooms: number }) {
+  return `${p.adults === 1 ? "1 person" : `${p.adults} people`}, ${p.rooms === 1 ? "1 room" : `${p.rooms} rooms`}`;
+}
+
+/** Trip dates for a narrow field. Short: "11 – 13 May". Long: "Tue 11 – Thu 13 May". */
+export function shortRange(start: string, end: string, weekday = false) {
+  const f = (d: string, month: boolean) => `${weekday ? `${formatDay(d, { weekday: "short" })} ` : ""}${formatDay(d, { day: "numeric", ...(month && { month: "short" }) })}`;
+  return `${f(start, start.slice(0, 7) !== end.slice(0, 7))} – ${f(end, true)}`;
+}

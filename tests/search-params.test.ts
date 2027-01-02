@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultDates, parseSearch, splitOccupancies } from "@/lib/search-params";
+import { defaultDates, parseSearch, roomLimits, splitOccupancies } from "@/lib/search-params";
 
 const today = new Date("2026-12-16T09:00:00Z");
 
@@ -16,11 +16,11 @@ describe("parseSearch", () => {
     const r = parseSearch({ checkin: "2027-05-01", checkout: "2027-05-04", adults: "3" }, today);
     expect(r).toEqual({
       ok: true,
-      value: { checkin: "2027-05-01", checkout: "2027-05-04", adults: 3, cars: 1, nights: 3, occupancies: [{ adults: 3 }] },
+      value: { checkin: "2027-05-01", checkout: "2027-05-04", adults: 3, rooms: 1, nights: 3, occupancies: [{ adults: 3 }] },
     });
   });
-  it("gives each car its own room", () => {
-    const r = parseSearch({ checkin: "2027-05-01", checkout: "2027-05-03", adults: "5", cars: "2" }, today);
+  it("splits the party across its rooms", () => {
+    const r = parseSearch({ checkin: "2027-05-01", checkout: "2027-05-03", adults: "5", rooms: "2" }, today);
     expect(r.ok).toBe(true);
     expect(r.value.occupancies).toEqual([{ adults: 3 }, { adults: 2 }]);
   });
@@ -33,14 +33,23 @@ describe("parseSearch", () => {
     [{ checkin: "2026-12-01", checkout: "2026-12-03" }, "past"],
     [{ checkin: "2027-05-04", checkout: "2027-05-04" }, "after check-in"],
     [{ checkin: "05/01/2027", checkout: "2027-05-04" }, "YYYY-MM-DD"],
-    [{ checkin: "2027-05-01", checkout: "2027-05-03", adults: "0" }, "Adults"],
+    [{ checkin: "2027-05-01", checkout: "2027-05-03", adults: "0" }, "People"],
     [{ checkin: "2027-05-01", checkout: "2027-07-01" }, "30 nights"],
-    [{ checkin: "2027-05-01", checkout: "2027-05-03", adults: "2", cars: "3" }, "can't exceed adults"],
-    [{ checkin: "2027-05-01", checkout: "2027-05-03", adults: "2", cars: "0" }, "Cars"],
-    [{ checkin: "2027-05-01", checkout: "2027-05-03", adults: "9", cars: "2" }, "Add another car"],
+    [{ checkin: "2027-05-01", checkout: "2027-05-03", adults: "2", rooms: "3" }, "more rooms than people"],
+    [{ checkin: "2027-05-01", checkout: "2027-05-03", adults: "2", rooms: "0" }, "Rooms"],
+    [{ checkin: "2027-05-01", checkout: "2027-05-03", adults: "9", rooms: "2" }, "Add another room"],
   ])("rejects %o", (params, msg) => {
     const r = parseSearch(params, today);
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error).toContain(msg);
+  });
+  it("limits rooms to what the party can fill", () => {
+    expect(roomLimits(2)).toEqual({ min: 1, max: 2 });
+    expect(roomLimits(5)).toEqual({ min: 2, max: 5 });
+    expect(roomLimits(16)).toEqual({ min: 4, max: 8 });
+  });
+  it("still reads the old cars parameter as rooms", () => {
+    const r = parseSearch({ checkin: "2027-05-01", checkout: "2027-05-03", adults: "4", cars: "2" }, today);
+    expect(r.value.rooms).toBe(2);
   });
 });

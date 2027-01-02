@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CarPhotos } from "@/components/CarPhotos";
-import { MAX_ADULTS, MAX_CARS } from "@/lib/search-params";
+import { MAX_ADULTS, MAX_ROOMS } from "@/lib/search-params";
 import { LITEAPI_URL, STRAPLINE } from "@/lib/site";
 
 export const metadata: Metadata = { title: "About us · Car Drive Stay", description: `${STRAPLINE}. How we choose, and who powers the bookings.` };
@@ -25,7 +25,7 @@ export default function AboutPage() {
           <p><Link href="/hotels" className={link}>See every hotel on the list</Link></p>
         </Section>
         <Section id="car-clubs" title="Car clubs">
-          <p>Search by number of cars and we price one room per car, up to {MAX_CARS} cars and {MAX_ADULTS} adults in a single search. The tour planner joins several hotels into one route.</p>
+          <p>Say how many of you there are and how many rooms you want, up to {MAX_ADULTS} people and {MAX_ROOMS} rooms in a single search. The tour planner joins several hotels into one route.</p>
           <p><Link href="/plan" className={link}>Plan a tour</Link></p>
         </Section>
         <Section id="liteapi" title="Powered by LiteAPI by Nuitee">

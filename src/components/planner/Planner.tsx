@@ -9,7 +9,7 @@ import { searchHref } from "@/domain/basket";
 import { hotelHref, hotelPageFor } from "@/domain/hotel-pages";
 import { RouteMap, type Leg } from "./RouteMap";
 import { hm, money } from "@/lib/format";
-import { MAX_ADULTS, MAX_CARS, MAX_PER_ROOM } from "@/lib/search-params";
+import { MAX_ADULTS, MAX_ROOMS, MAX_PER_ROOM } from "@/lib/search-params";
 import {
   MAX_STOPS, appendStop, emptyTour, moveStop, nightsBetween, removeStop, setNights, setStart,
   type Tour, type TourHotel,
@@ -22,10 +22,10 @@ type StopRate = { offer: TourOffer | null; error?: string } | "loading";
 const STORE = "cds-planner-v1";
 const GREETING: Turn = {
   role: "assistant",
-  text: "Tell me about the drive you have in mind: where, roughly when, how many of you and how many cars. I'll pick stays from our hand-picked list and draw the route.",
+  text: "Tell me about the drive you have in mind: where, roughly when, how many of you and how many rooms. I'll pick stays from our hand-picked list and draw the route.",
 };
 const SUGGESTIONS = [
-  "A week from Tuscany up to the Dolomites, 4 of us in 2 cars, mid May",
+  "A week from Tuscany up to the Dolomites, 4 of us in 2 rooms, mid May",
   "Long weekend in Provence near Paul Ricard for 2",
   "Lake Annecy down to Provence over 5 nights",
 ];
@@ -55,7 +55,7 @@ export function Planner({ hotels, photos, available }: {
       // Restoring after hydration on purpose: the server can't see localStorage.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       if (saved?.turns?.length) setTurns(saved.turns);
-      if (saved?.tour?.stops) setTour({ ...saved.tour, stops: saved.tour.stops.filter((s: { hotelId: string }) => byId.has(s.hotelId)) });
+      if (saved?.tour?.stops) setTour({ adults: saved.tour.adults, rooms: saved.tour.rooms ?? saved.tour.cars ?? 1, stops: saved.tour.stops.filter((s: { hotelId: string }) => byId.has(s.hotelId)) });
     } catch {}
     const q = new URLSearchParams(window.location.search).get("q");
     if (q) {
@@ -206,7 +206,7 @@ function Itinerary({ tour, setTour, byId, legs, rates, photos, chat }: {
   const currency = priced[0]?.total.currency;
   const total = priced.length && priced.every((o) => o.total.currency === currency) ? priced.reduce((n, o) => n + o.total.amount, 0) : undefined;
   const loading = rates.some((r) => r === "loading");
-  const partyBad = tour.cars > tour.adults || Math.ceil(tour.adults / Math.max(1, tour.cars)) > MAX_PER_ROOM;
+  const partyBad = tour.rooms > tour.adults || Math.ceil(tour.adults / Math.max(1, tour.rooms)) > MAX_PER_ROOM;
 
   return (
     <section className="rounded border border-line bg-white p-5">
@@ -220,8 +220,8 @@ function Itinerary({ tour, setTour, byId, legs, rates, photos, chat }: {
           </p>
         </div>
         <div className="flex gap-2 text-sm">
-          <NumberField label="Adults" value={tour.adults} min={1} max={MAX_ADULTS} onChange={(adults) => setTour((t) => ({ ...t, adults }))} />
-          <NumberField label="Cars" value={tour.cars} min={1} max={MAX_CARS} onChange={(cars) => setTour((t) => ({ ...t, cars }))} />
+          <NumberField label="People" value={tour.adults} min={1} max={MAX_ADULTS} onChange={(adults) => setTour((t) => ({ ...t, adults }))} />
+          <NumberField label="Rooms" value={tour.rooms} min={1} max={MAX_ROOMS} onChange={(rooms) => setTour((t) => ({ ...t, rooms }))} />
           {tour.stops.length > 0 && (
             <label className="rounded bg-sand px-3 py-1.5">
               <span className="block font-mono text-[11px] uppercase tracking-[0.05em] text-ink/70">Start</span>
@@ -231,7 +231,7 @@ function Itinerary({ tour, setTour, byId, legs, rates, photos, chat }: {
           )}
         </div>
       </div>
-      {partyBad && <p className="mt-3 text-sm text-oxblood">Each car needs an adult, and up to {MAX_PER_ROOM} people per car and room.</p>}
+      {partyBad && <p className="mt-3 text-sm text-oxblood">Each room needs at least one person, and sleeps up to {MAX_PER_ROOM}.</p>}
 
       {tour.stops.length > 0 && (
         <ol className="mt-5">
@@ -241,7 +241,7 @@ function Itinerary({ tour, setTour, byId, legs, rates, photos, chat }: {
             const n = nightsBetween(s.checkin, s.checkout);
             const leg = legs?.[i - 1];
             const book = r && r !== "loading" && r.offer
-              ? searchHref({ region: h?.region ?? "tuscany", checkin: tour.stops[0].checkin, checkout: tour.stops.at(-1)!.checkout, adults: tour.adults, cars: tour.cars }, s)
+              ? searchHref({ region: h?.region ?? "tuscany", checkin: tour.stops[0].checkin, checkout: tour.stops.at(-1)!.checkout, adults: tour.adults, rooms: tour.rooms }, s)
               : undefined;
             return (
               <li key={`${s.hotelId}-${i}`}>
@@ -274,7 +274,7 @@ function Itinerary({ tour, setTour, byId, legs, rates, photos, chat }: {
                       : r.offer ? (
                         <>
                           <p className="text-lg leading-tight"><span className="text-xs text-ink/70">from</span> {money(r.offer.total, 0)}</p>
-                          <p className="text-[11px] text-ink/70">{tour.cars > 1 ? `${tour.cars} rooms · ` : ""}{r.offer.refundable === true ? "Refundable" : r.offer.refundable === false ? "Non-refundable" : "Terms unknown"}</p>
+                          <p className="text-[11px] text-ink/70">{tour.rooms > 1 ? `${tour.rooms} rooms · ` : ""}{r.offer.refundable === true ? "Refundable" : r.offer.refundable === false ? "Non-refundable" : "Terms unknown"}</p>
                         </>
                       ) : <p className="max-w-28 text-xs text-ink/70">{r.error ?? "No price yet for these dates. Try others."}</p>}
                     {book && <a href={book} className="mt-1.5 inline-block rounded bg-ink px-3 py-1 text-xs text-white hover:bg-oxblood">Choose room</a>}

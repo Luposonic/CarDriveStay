@@ -11,11 +11,11 @@ import { nightsBetween, type TourHotel } from "@/domain/tour";
 import { formatDay, money } from "@/lib/format";
 import { Modal } from "./Modal";
 
-type Result = { key: string; rooms?: HotelRooms; error?: string };
+type Result = { key: string; live?: HotelRooms; error?: string };
 
 /** One hotel: photos, why it suits drivers, and live rooms to add to the tour. */
-export function HotelModal({ hotel: h, dates, adults, cars, onTour, maxNights, onNights, drive, onAdd, onClose }: {
-  hotel: TourHotel; dates: StayDates; adults: number; cars: number;
+export function HotelModal({ hotel: h, dates, adults, rooms, onTour, maxNights, onNights, drive, onAdd, onClose }: {
+  hotel: TourHotel; dates: StayDates; adults: number; rooms: number;
   /** Already on the tour, so choosing swaps the room. */
   onTour: boolean;
   maxNights: number; onNights: (n: number) => void;
@@ -24,14 +24,14 @@ export function HotelModal({ hotel: h, dates, adults, cars, onTour, maxNights, o
 }) {
   const [result, setResult] = useState<Result>({ key: "" });
   const [attempt, setAttempt] = useState(0);
-  const query = { checkin: dates.checkin, checkout: dates.checkout, adults: String(adults), cars: String(cars) };
+  const query = { checkin: dates.checkin, checkout: dates.checkout, adults: String(adults), rooms: String(rooms) };
   const key = new URLSearchParams({ hotelId: h.id, ...query }).toString();
   useEffect(() => {
     const ctrl = new AbortController();
     // The short wait lets someone tap through the nights without a supplier call for each.
     const timer = setTimeout(() => {
       fetch(`/api/hotel-rooms?${key}`, { signal: ctrl.signal })
-        .then(async (r) => { const j = await r.json(); setResult(r.ok ? { key, rooms: j } : { key, error: j.error }); })
+        .then(async (r) => { const j = await r.json(); setResult(r.ok ? { key, live: j } : { key, error: j.error }); })
         .catch(() => { if (!ctrl.signal.aborted) setResult({ key, error: "Live rooms didn't load." }); });
     }, 250);
     return () => { clearTimeout(timer); ctrl.abort(); };
@@ -39,7 +39,7 @@ export function HotelModal({ hotel: h, dates, adults, cars, onTour, maxNights, o
 
   const page = hotelPageFor(h.id)?.page;
   const nights = nightsBetween(dates.checkin, dates.checkout);
-  const { rooms, error } = result.key === key ? result : {};
+  const { live, error } = result.key === key ? result : {};
   const href = hotelHref(h.id, query);
 
   return (
@@ -57,7 +57,7 @@ export function HotelModal({ hotel: h, dates, adults, cars, onTour, maxNights, o
         <p className="eyebrow text-oxblood">{page?.area ?? h.town}</p>
         <h2 className="mt-1 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">{h.name}</h2>
         <p className="mt-1.5 text-sm text-ink/70">
-          Arrive {formatDay(dates.checkin, { weekday: "long", day: "numeric", month: "long" })} · {cars === 1 ? "one room" : `${cars} rooms, one per car`}
+          Arrive {formatDay(dates.checkin, { weekday: "long", day: "numeric", month: "long" })} · {rooms === 1 ? "one room" : `${rooms} rooms`}
         </p>
         {page && <p className="mt-4 leading-relaxed text-ink/80">{page.lead}</p>}
         <dl className="mt-3 space-y-1 text-sm leading-relaxed text-ink/80">
@@ -86,15 +86,15 @@ export function HotelModal({ hotel: h, dates, adults, cars, onTour, maxNights, o
           <p role="alert" className="text-oxblood">{error}{" "}
             <button type="button" className="cursor-pointer underline underline-offset-4" onClick={() => { setResult({ key: "" }); setAttempt(attempt + 1); }}>Try again</button>
           </p>
-        ) : !rooms ? (
+        ) : !live ? (
           <div role="status" aria-label="Checking live rooms" className="grid gap-3 sm:grid-cols-2">
             {[0, 1].map((i) => <div key={i} className="h-36 animate-pulse rounded bg-sand" />)}
           </div>
-        ) : !rooms.offers.length ? (
+        ) : !live.offers.length ? (
           <p className="text-ink/80">No rooms came back for these dates. Try a different number of nights here, or edit your trip dates at the top of the page.</p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
-            {rooms.offers.map((o) => {
+            {live.offers.map((o) => {
               const extra = o.taxesAndFees.filter((t) => !t.included);
               return (
                 <div key={o.offerId} className="flex flex-col rounded border border-line bg-white p-4">
@@ -105,7 +105,7 @@ export function HotelModal({ hotel: h, dates, adults, cars, onTour, maxNights, o
                     <p className="text-xl">{money(o.total)}</p>
                     <button type="button" aria-label={`${onTour ? "Change to" : "Add"} ${o.roomName}${onTour ? "" : " to tour"}`}
                       onClick={() => onAdd({
-                        hotelId: rooms.hotelId, hotelName: h.name, region: h.region, ...dates, adults, cars,
+                        hotelId: live.hotelId, hotelName: h.name, region: h.region, ...dates, adults, rooms,
                         offerId: o.offerId, roomName: o.roomName, boardName: o.boardName, cancellation: describeCancellation(o), total: o.total,
                       })}
                       className="shrink-0 cursor-pointer rounded bg-ink px-4 py-2.5 text-sm text-white transition hover:bg-oxblood">

@@ -13,9 +13,9 @@ import { STRAPLINE } from "@/lib/site";
 
 /** Why this beats a general booking site: the homepage's "why better" answer. */
 const WHY = [
-  { label: "Parking", title: "Parking you can trust", body: "Secure, covered or garage parking spelled out before you book." },
-  { label: "Groups", title: "Built for groups", body: "One room per car, so a club books the same hotel together." },
-  { label: "Roads", title: "Roads, not just rooms", body: "Stays chosen for the passes and routes nearby, joined into a multi-stop tour." },
+  { label: "Parking", title: "Secure parking", body: "Every hotel has somewhere sensible to leave the car, and we tell you what it is before you book." },
+  { label: "Hotels", title: "Spectacular hotels only", body: "A short list, picked by hand. If a hotel isn't worth the drive, it isn't on it." },
+  { label: "Places", title: "Near great roads and significant places", body: "Close to the passes, circuits and car museums worth planning a trip around." },
 ];
 
 export default function Home() {
@@ -37,7 +37,7 @@ export default function Home() {
               chat={<PromptBox />}
               classic={
                 <>
-                  <Suspense fallback={<div className="h-[270px] rounded border border-line bg-white" />}>
+                  <Suspense fallback={<div className="h-[209px] rounded border border-line bg-white" />}>
                     <DatedSearchForm />
                   </Suspense>
                   <nav aria-label="Hotels near car museums and circuits" className="mt-4 flex flex-wrap items-center gap-2.5">
@@ -78,5 +78,5 @@ function Featured({ h, n, tall, eager }: { h: FeaturedHotel; n: number; tall?: b
 async function DatedSearchForm() {
   await io();
   const { checkin, checkout } = defaultDates();
-  return <SearchForm checkin={checkin} checkout={checkout} adults={2} cars={1} />;
+  return <SearchForm checkin={checkin} checkout={checkout} adults={2} rooms={1} />;
 }

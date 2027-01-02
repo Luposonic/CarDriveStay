@@ -28,6 +28,10 @@ export function DatePicker({ id, step, start, end, today, startLabel, endLabel, 
   const grid = useRef<HTMLDivElement>(null);
   const moveFocus = useRef(false);
 
+  // It opens below the field, which is often near the foot of the screen.
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => { box.current?.scrollIntoView({ block: "nearest" }); }, []);
+
   const close = useRef(onClose);
   useEffect(() => { close.current = onClose; });
   useEffect(() => {
@@ -70,8 +74,8 @@ export function DatePicker({ id, step, start, end, today, startLabel, endLabel, 
 
   const nav = "flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[3px] text-xl transition hover:bg-sand disabled:cursor-default disabled:opacity-30";
   return (
-    <div id={id} role="dialog" aria-label={step === "start" ? startLabel : endLabel}
-      className="absolute inset-x-0 top-full z-10 mt-2 rounded border border-line bg-white p-3 shadow-[0_12px_40px_-12px_rgba(50,48,43,0.4)]">
+    <div ref={box} id={id} role="dialog" aria-label={step === "start" ? startLabel : endLabel}
+      className="absolute inset-x-0 top-full z-10 scroll-mb-4 mt-2 rounded border border-line bg-white p-3 shadow-[0_12px_40px_-12px_rgba(50,48,43,0.4)]">
       <div className="flex items-center justify-between gap-2 border-b border-line pb-2 pl-1">
         <p aria-live="polite" className="text-[15px]">
           {step === "start" ? "Choose your start date" : <>From {formatDay(start, { day: "numeric", month: "short" })}. <span className="text-oxblood">Now your finish date</span></>}

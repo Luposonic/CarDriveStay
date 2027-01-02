@@ -19,9 +19,9 @@ export function nightsBetween(checkin: string, checkout: string) {
 }
 
 export function partyLabel(occupancies: { adults: number }[]) {
-  const adults = occupancies.reduce((n, o) => n + o.adults, 0);
+  const people = occupancies.reduce((n, o) => n + o.adults, 0);
   const rooms = occupancies.length;
-  return `${adults} adult${adults > 1 ? "s" : ""} · ${rooms === 1 ? "1 room" : `${rooms} rooms, one per car`}`;
+  return `${people === 1 ? "1 person" : `${people} people`} · ${rooms === 1 ? "1 room" : `${rooms} rooms`}`;
 }
 
 /** Compact stay card for checkout and confirmation. Server-safe: no hooks. */
