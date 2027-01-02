@@ -12,13 +12,14 @@ import {
 import { hotelPageFor } from "@/domain/hotel-pages";
 import { getRegion } from "@/domain/regions";
 import { addDays, crowKm, nightsBetween, primaryId, type TourHotel } from "@/domain/tour";
-import { formatDay, hm, money, partyText } from "@/lib/format";
+import { formatDay, hm, money } from "@/lib/format";
 import type { TourOffer } from "@/providers/liteapi/tour-rates";
 import { HotelModal } from "./HotelModal";
 import { Modal } from "./Modal";
 import { SplitMap, type Pin } from "./SplitMap";
 import { StayLonger } from "./StayLonger";
-import { saveTrip, updateTour, useTour } from "./store";
+import { archiveTour, deleteTour, saveTrip, updateTour, useTour } from "./store";
+import { TourConflict } from "./TourConflict";
 import { TripBar } from "./TripBar";
 
 type Offers = Record<string, TourOffer | null>;
@@ -41,6 +42,11 @@ export function TourSearch({ trip: searched, hotels, openHotel }: { trip: Trip; 
   const [hovered, setHovered] = useState<string>();
   const [open, setOpen] = useState<Open | undefined>(openHotel);
   const [added, setAdded] = useState<TourStay>();
+  /** A room chosen while another tour is in progress: held until they say what happens to that one. */
+  const [pending, setPending] = useState<TourStay>();
+  /** What was just done with the other tour, and how to take a delete back. */
+  const [cleared, setCleared] = useState<{ undo?: () => void }>();
+  const [failed, setFailed] = useState(false);
   const [legs, setLegs] = useState<Leg[] | null>([]);
   const list = useRef<HTMLDivElement>(null);
 
@@ -55,7 +61,7 @@ export function TourSearch({ trip: searched, hotels, openHotel }: { trip: Trip; 
   // Forget the "what next?" question when leaving for the review page, and drop ?hotel= so a refresh doesn't reopen it.
   useEffect(() => {
     if (window.location.search.includes("hotel=")) window.history.replaceState(null, "", searchHref(searched));
-    return () => setAdded(undefined);
+    return () => { setAdded(undefined); setPending(undefined); setCleared(undefined); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -114,10 +120,26 @@ export function TourSearch({ trip: searched, hotels, openHotel }: { trip: Trip; 
     setSelected(id);
     if (!stays.length || onTour.has(id) || selected === id) openFor(h);
   }
+  /** Save or delete the tour in the way. A room waiting on that choice then goes into the new tour. */
+  function settle(how: "save" | "delete") {
+    const undo = how === "delete" ? deleteTour() : undefined;
+    const ok = how === "delete" ? !!undo : archiveTour();
+    setFailed(!ok);
+    if (!ok) return;
+    setCleared({ undo });
+    if (pending) place(pending);
+  }
   function add(stay: TourStay) {
-    updateTour((all) => addStay(joins ? all : [], stay, today()));
-    saveTrip(trip);
     setOpen(undefined);
+    if (joins) place(stay);
+    else setPending(stay);
+  }
+  function place(stay: TourStay) {
+    // A finished tour makes way for this one, but stays in their trips.
+    if (saved?.length && saved.every((s) => s.booked)) archiveTour();
+    updateTour((all) => addStay(all, stay, today()));
+    saveTrip(trip);
+    setPending(undefined);
     setSelected(undefined);
     setAdded(stay);
   }
@@ -165,13 +187,17 @@ export function TourSearch({ trip: searched, hotels, openHotel }: { trip: Trip; 
         <div className="flex min-w-0 flex-col lg:min-h-0">
           <div ref={list} className="flex-1 space-y-7 px-5 pt-6 pb-28 lg:overflow-y-auto lg:px-8 lg:pb-8">
             {!joins && (
-              <div className="rounded border border-line bg-white p-4 text-sm leading-relaxed">
-                <p>
-                  You have a tour in progress: {current.map((s) => s.hotelName).join(", ")}, {dateRange(tripSpan(current).checkin, tripSpan(current).checkout)} for {partyText(current[0])}.
-                  Adding a hotel here starts a new one in its place.{current.some((s) => s.booked) && " Hotels you've already booked stay booked."}
-                </p>
-                <Link href="/tour" className="mt-2 inline-block underline underline-offset-4 hover:text-oxblood">Go back to that tour</Link>
-              </div>
+              <section aria-label="Tour in progress" className="rounded border border-line bg-white p-4">
+                <TourConflict stays={current} failed={failed && !pending} onSettle={settle} />
+              </section>
+            )}
+            {cleared && saved?.length === 0 && (
+              <p role="status" className="flex flex-wrap gap-x-4 gap-y-1 rounded border border-line bg-white p-4 text-sm">
+                {cleared.undo ? "Tour deleted." : "Tour saved."}
+                {cleared.undo
+                  ? <button type="button" onClick={() => { cleared.undo?.(); setCleared(undefined); }} className="cursor-pointer underline underline-offset-4 hover:text-oxblood">Undo</button>
+                  : <Link href="/trips" className="underline underline-offset-4 hover:text-oxblood">See your trips</Link>}
+              </p>
             )}
 
             {stays.length > 0 && (
@@ -256,6 +282,15 @@ export function TourSearch({ trip: searched, hotels, openHotel }: { trip: Trip; 
           maxNights={maxNights(open)} onNights={(n) => setOpen({ ...open, checkout: addDays(open.checkin, n) })}
           drive={drivesOf(opened.id).length ? <div className="space-y-1.5">{drivesOf(opened.id).map(driveText)}</div> : undefined}
           onAdd={add} onClose={() => setOpen(undefined)} />
+      )}
+      {pending && !joins && (
+        <Modal small label="Tour in progress" onClose={() => setPending(undefined)}>
+          <div className="p-6 pt-7 sm:p-8">
+            <h2 className="pr-10 font-serif text-2xl leading-snug">Start a new tour with {pending.hotelName}?</h2>
+            <p className="mt-2 mb-5 text-ink/80">First, choose what happens to your current one.</p>
+            <TourConflict stays={current} failed={failed} onSettle={settle} />
+          </div>
+        </Modal>
       )}
       {added && stays.length > 0 && (
         <Modal small label="What next?" onClose={() => setAdded(undefined)}>

@@ -134,3 +134,21 @@ export function tourDays(stays: TourStay[]): TourDay[] {
   }
   return days;
 }
+
+/** A tour set aside in "Your trips", to reopen later. */
+export type SavedTrip = { id: string; trip: Trip; stays: TourStay[] };
+
+/** A tour's hotels in a few words: "Castel Monastero + 2 more". */
+export const shortNames = (stays: TourStay[]) => `${stays[0].hotelName}${stays.length > 1 ? ` + ${stays.length - 1} more` : ""}`;
+
+/** What survives deleting a tour: only the hotels already booked, if any, with the trip cut to their dates. */
+export function bookedPart({ trip, stays }: Omit<SavedTrip, "id">): Omit<SavedTrip, "id"> | undefined {
+  const booked = stays.filter((s) => s.booked);
+  return booked.length ? { trip: { ...trip, ...tripSpan(booked) }, stays: booked } : undefined;
+}
+
+export function tripStatus(stays: TourStay[], today: string): "booked" | "part-booked" | "past" | "open" {
+  if (stays.every((s) => s.booked)) return "booked";
+  if (stays.some((s) => s.booked)) return "part-booked";
+  return stays.some((s) => s.checkin < today) ? "past" : "open";
+}

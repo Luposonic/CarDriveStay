@@ -11,7 +11,7 @@ import { addDays, nightsBetween, primaryId, type TourHotel } from "@/domain/tour
 import { formatDay, hm, money, partyText } from "@/lib/format";
 import { CheckoutButton } from "./CheckoutButton";
 import { ContactLine, type Contact } from "./ContactLine";
-import { trimTrip, tripFor, updateTour, useTour } from "./store";
+import { archiveTour, trimTrip, tripFor, updateTour, useTour } from "./store";
 import { Timeline } from "./Timeline";
 
 export type { Contact };
@@ -29,6 +29,7 @@ export function TourBuilder({ hotels, contacts }: { hotels: TourHotel[]; contact
         <h1 className="font-serif text-4xl tracking-tight">Your tour is empty</h1>
         <p className="mt-3 leading-relaxed text-ink/80">Choose your first hotel from the map and it will appear here.</p>
         <Link href="/search" className="mt-6 inline-block rounded bg-ink px-5 py-3 text-white transition hover:bg-oxblood">Find a hotel</Link>
+        <Link href="/trips" className="mt-5 block text-sm underline decoration-line underline-offset-4 hover:text-oxblood">Your trips</Link>
       </div>
     );
   }
@@ -75,7 +76,10 @@ function Review({ stays, hotels, contacts }: { stays: TourStay[]; hotels: TourHo
       </div>
       <div className="flex min-w-0 flex-col lg:min-h-0">
         <div className={`flex-1 px-5 pt-6 lg:overflow-y-auto lg:px-8 lg:pt-8 lg:pb-10 ${allBooked ? "pb-10" : "pb-44"}`}>
-          {!allBooked && <Link href={searchHref(trip)} className="text-sm text-ink/70 hover:text-oxblood"><span aria-hidden>‹</span> Back to the map</Link>}
+          <div className="flex justify-between gap-4 text-sm text-ink/70">
+            {!allBooked && <Link href={searchHref(trip)} className="hover:text-oxblood"><span aria-hidden>‹</span> Back to the map</Link>}
+            <Link href="/trips" className="ml-auto hover:text-oxblood">Your trips</Link>
+          </div>
           <h1 className="mt-3 font-serif text-4xl tracking-tight">{allBooked ? "Your tour is booked" : "Review your tour"}</h1>
           <p className="mt-1.5 text-ink/70">{dateRange(span.checkin, span.checkout)} · {partyText(stays[0])}</p>
 
@@ -86,7 +90,7 @@ function Review({ stays, hotels, contacts }: { stays: TourStay[]; hotels: TourHo
                 <span>{plural(stays.length, "hotel")}, {plural(nights, "night")}</span>
                 <span className="text-2xl">{total ? money(total) : "Mixed currencies"}</span>
               </p>
-              <button type="button" onClick={() => { updateTour(() => []); router.push("/"); }}
+              <button type="button" onClick={() => { archiveTour(); router.push("/"); }}
                 className="mt-5 w-full cursor-pointer rounded bg-ink px-5 py-3 text-white transition hover:bg-oxblood">Plan another tour</button>
             </>
           ) : (

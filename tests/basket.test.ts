@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addStay, basketTotal, findClash, fitsTrip, nextCheckin, nextStop, searchHref, stretchStay, tripSpan, tourDays, type TourStay } from "@/domain/basket";
+import { addStay, basketTotal, bookedPart, findClash, fitsTrip, nextCheckin, nextStop, searchHref, shortNames, stretchStay, tripSpan, tripStatus, tourDays, type TourStay } from "@/domain/basket";
 
 const stay = (hotelId: string, checkin: string, checkout: string, p: Partial<TourStay> = {}): TourStay => ({
   hotelId, hotelName: hotelId, region: "tuscany", checkin, checkout, adults: 2, rooms: 1, offerId: `${hotelId}-offer`,
@@ -97,5 +97,20 @@ describe("stretchStay", () => {
   it("has nothing to offer when the next night is taken or the trip is over", () => {
     expect(stretchStay([a, b], a, trip)).toBeUndefined();
     expect(stretchStay([a], a, { checkin: a.checkin, checkout: a.checkout })).toBeUndefined();
+  });
+});
+
+describe("saved trips", () => {
+  const whole = { ...trip, region: "tuscany", adults: 2, rooms: 1 };
+  it("keeps only booked hotels when a tour is deleted, cut to their dates", () => {
+    expect(bookedPart({ trip: whole, stays: [a, b] })).toBeUndefined();
+    const booked = { ...b, booked: true };
+    expect(bookedPart({ trip: whole, stays: [a, booked] })).toEqual({ trip: { ...whole, checkin: "2027-05-11", checkout: "2027-05-13" }, stays: [booked] });
+  });
+  it("names and labels a trip briefly", () => {
+    expect([shortNames([a]), shortNames([a, b])]).toEqual(["a", "a + 1 more"]);
+    const done = { ...a, booked: true };
+    expect([[a, b], [done, b], [done]].map((s) => tripStatus(s, today))).toEqual(["open", "part-booked", "booked"]);
+    expect(tripStatus([a], "2027-05-11")).toBe("past");
   });
 });

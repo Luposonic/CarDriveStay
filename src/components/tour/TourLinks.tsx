@@ -2,13 +2,20 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { stayKey, type TourStay } from "@/domain/basket";
-import { updateTour, useTour } from "./store";
+import { markTripBooked, updateTour, useTour, useTrips } from "./store";
 import { CheckoutButton } from "./CheckoutButton";
 
-/** Header link back to the tour, once there is one. */
+/** Header links back to the tour and the saved trips, once there are any. */
 export function TourNavLink() {
   const n = useTour()?.length;
-  return n ? <Link href="/tour" className="whitespace-nowrap hover:text-oxblood"><span className="hidden sm:inline">Your tour</span><span className="sm:hidden">Tour</span> ({n})</Link> : null;
+  const trips = useTrips()?.length;
+  return (
+    <>
+      {!!n && <Link href="/tour" className="whitespace-nowrap hover:text-oxblood"><span className="hidden sm:inline">Your tour</span><span className="sm:hidden">Tour</span> ({n})</Link>}
+      {/* A phone has room for one of these, and the tour page links on to the trips. */}
+      {!!trips && <Link href="/trips" className={`whitespace-nowrap hover:text-oxblood ${n ? "hidden sm:inline" : ""}`}><span className="hidden sm:inline">Your trips</span><span className="sm:hidden">Trips</span></Link>}
+    </>
+  );
 }
 
 const place = (stays: TourStay[] | undefined, bookingId: string) => stays?.findIndex((s) => s.bookingId === bookingId) ?? -1;
@@ -35,6 +42,7 @@ export function TourNext({ bookingId, children }: { bookingId: string; children:
   useEffect(() => {
     if (mark) updateTour((all) => all.map((s) => (stayKey(s) === mark ? { ...s, booked: true } : s)));
   }, [mark]);
+  useEffect(() => markTripBooked(bookingId), [bookingId]);
 
   if (!stays || !mine || stays.length < 2) return children;
   const left = stays.filter((s) => !s.booked && s !== mine);
